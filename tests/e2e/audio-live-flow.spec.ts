@@ -1,3 +1,4 @@
+import {openNoteMore} from './note-detail-tools';
 import {test,expect} from '@playwright/test';
 import {resolve} from 'node:path';
 import {writeFileSync} from 'node:fs';
@@ -26,7 +27,7 @@ test('recording original, real local ASR, human revision and real summary',async
  await panel.getByLabel('第 1 段转写',{exact:true}).fill(corrected);await panel.getByLabel('第 1 段说话人',{exact:true}).selectOption('speaker_1');
  await panel.getByRole('button',{name:'保存转写修订'}).click();await expect(panel).toContainText(corrected);
  const summaryResponse=page.waitForResponse(r=>r.url().endsWith('/summarize')&&r.request().method()==='POST');
- await page.getByRole('button',{name:'AI 归纳',exact:true}).click();const response=await summaryResponse;expect(response.ok()).toBe(true);
+ await openNoteMore(page);await page.getByRole('button',{name:'AI 归纳',exact:true}).click();const response=await summaryResponse;expect(response.ok()).toBe(true);
  const note=await response.json();expect(note.summaryMode).toBe('ai');expect(note.summaryTranscriptRevision).toBe(2);
  expect(note.summary).toMatch(/周五|星期五/);expect(note.summary).toMatch(/未完成|尚未|待复习/);
  expect(note.transcriptOriginal.segments[0].text).not.toBe(corrected);

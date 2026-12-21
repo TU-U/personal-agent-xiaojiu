@@ -7,8 +7,8 @@ import {randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import JSZip from 'jszip';
 const dir=await mkdtemp(join(tmpdir(),'accounting-batches-'));process.env.DATA_DIR=dir;process.env.SEED_DEMO='false';process.env.WORKER_MODE='true';
-const {db,all,get}=await import('../server/store.mjs');
-const {createAccountingImport,accountingImportView,accountingImportOriginal,listAccountingImports,reparseAccountingImport}=await import('../server/domain/accounting/accounting-imports.mjs');
+const {db,all,get,save}=await import('../server/store.mjs');
+const {createAccountingImport,accountingImportView,accountingImportOriginal,listAccountingImports,reparseAccountingImport,archiveAccountingImport}=await import('../server/domain/accounting/accounting-imports.mjs');
 const {parseAccountingWorkbook}=await import('../server/domain/accounting/accounting-import-parser.mjs');
 const zip=new JSZip();zip.file('xl/workbook.xml','<workbook><sheets><sheet name="明细" r:id="rId1"/></sheets></workbook>');zip.file('xl/_rels/workbook.xml.rels','<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>');
 const rows=[['交易时间','收/支','金额(元)','交易单号','当前状态'],['2026-10-08','支出','35.50','same-id','支付成功'],['2026-10-08','支出','35.50','same-id','支付成功'],['错误日期','未知','bad','bad-id','未知状态']];
@@ -49,4 +49,33 @@ test('missing and changed originals fail visibly; invalid uploads create neither
  const before=(await readdir(join(dir,'uploads'))).length,count=all('accountingImport').length;
  for(const badFile of [{...file,originalname:'x.csv'},{...file,buffer:Buffer.alloc(0)}])await assert.rejects(createAccountingImport(badFile,{opId:randomUUID()}));
  await assert.rejects(createAccountingImport(file,{opId:'short'}));assert.equal((await readdir(join(dir,'uploads'))).length,before);assert.equal(all('accountingImport').length,count);
+});
+
+test('UTF-8 filenames survive upload and historical multipart names display and download correctly',async()=>{
+ const originalname='微信账单（十月）.xlsx',mojibake=Buffer.from(originalname,'utf8').toString('latin1'),body={opId:randomUUID()};
+ const batch=await createAccountingImport({...file,originalname:mojibake},body);
+ assert.equal(batch.original.name,originalname);
+ assert.equal(get(batch.id,'accountingImport').original.name,originalname);
+ assert.equal((await createAccountingImport({...file,originalname},body)).id,batch.id);
+ const stored=get(batch.id,'accountingImport');
+ save('accountingImport',{...stored,original:{...stored.original,name:mojibake}},stored.revision);
+ assert.equal(accountingImportView(batch.id).original.name,originalname);
+ assert.equal(listAccountingImports().find(row=>row.id===batch.id).original.name,originalname);
+ assert.equal((await accountingImportOriginal(batch.id)).name,originalname);
+});
+
+test('deleting a batch is versioned and retains the original and the accounting history',async()=>{
+ const batch=await createAccountingImport(file,{opId:randomUUID()});
+ const row=batch.rows[0];
+ const tx=save('transaction',{...row.draft,importBatchId:batch.id,importRowId:row.rowId,originalSha256:batch.original.sha256});
+ const originalPath=join(dir,'uploads',get(batch.id,'accountingImport').original.key);
+ assert.throws(()=>archiveAccountingImport(batch.id,{revision:batch.revision+1}),/已更新/);
+ assert.deepEqual(archiveAccountingImport(batch.id,{revision:batch.revision}),{ok:true});
+ assert.deepEqual(archiveAccountingImport(batch.id,{revision:batch.revision}),{ok:true});
+ assert.ok(!listAccountingImports().some(item=>item.id===batch.id));
+ assert.throws(()=>accountingImportView(batch.id),{status:404});
+ await assert.rejects(reparseAccountingImport(batch.id,{opId:randomUUID(),revision:batch.revision}),{status:404});
+ assert.equal(get(batch.id,'accountingImport').rows.length,3);
+ assert.deepEqual(await readFile(originalPath),bytes);
+ assert.deepEqual(get(tx.id,'transaction'),tx);
 });

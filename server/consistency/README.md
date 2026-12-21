@@ -13,7 +13,7 @@
 
 | 责任位置 | 当前约定 | 已有回归 |
 | --- | --- | --- |
-| [event-operation.mjs](../domain/events/event-operation.mjs) | 有opId时核对action/body哈希，同内容重放原结果，不同内容409；已删除要事410 | [event-operation.test.mjs](../../tests/event-operation.test.mjs) |
+| [event-operation.mjs](../domain/tasks/events/event-operation.mjs) | 有opId时核对action/body哈希，同内容重放原结果，不同内容409；已删除要事410 | [event-operation.test.mjs](../../tests/event-operation.test.mjs) |
 | [memory-operation.mjs](../domain/memory/memory-operation.mjs) | 持久化操作回执，冲突结果也可重放；记忆删除后不重复创建 | [memory-operation.test.mjs](../../tests/memory-operation.test.mjs) |
 | [conversation-requests.mjs](../agent/conversation-requests.mjs) | 按会话请求身份去重并保存结果引用；已有在途请求复用 | [conversation-requests.test.mjs](../../tests/conversation-requests.test.mjs) |
 | [background-jobs.mjs](../core/background-jobs.mjs) | operation_key决定作业身份，相同key不同输入拒绝；租约token控制提交权 | [background-jobs.test.mjs](../../tests/background-jobs.test.mjs) |

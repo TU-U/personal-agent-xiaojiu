@@ -1,0 +1,26 @@
+.record-category-picker{--category-option:#e2eaff;--category-selected:#ffffcd;--category-outline:#5687ef;position:relative;flex:none;width:156px;min-width:0}
+html[data-theme] .modal.note-editor-dialog .record-category-picker .record-category-trigger{display:flex;justify-content:space-between;width:100%;min-width:0;gap:8px;padding:8px 12px}
+.record-category-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.record-category-trigger>svg{flex:none;transition:transform 160ms ease}
+.record-category-trigger[aria-expanded="true"]>svg{transform:rotate(180deg)}
+.record-category-dropdown{position:absolute;bottom:calc(100% + 8px);left:0;z-index:5;width:100%;border:2px solid var(--category-outline);border-radius:9px;overflow:hidden;background:var(--category-option);color:var(--editor-ink);box-shadow:0 8px 24px #24394424}
+.record-category-options{max-height:min(286px,34dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a0baf0 transparent}
+html[data-theme] .modal.note-editor-dialog .record-category-options>button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:46px;margin:0;padding:10px 12px;border:0;border-bottom:2px solid var(--category-outline);border-radius:0;background:var(--category-option);box-shadow:none;color:var(--editor-ink);font-size:14px;font-weight:500;line-height:22px;transform:none;transition:background-color 120ms ease}
+html[data-theme] .modal.note-editor-dialog .record-category-options>button:last-child{border-bottom:0}
+.record-category-options>button>span{min-width:0;overflow-wrap:anywhere}
+.record-category-options>button>svg{flex:none;visibility:hidden}
+html[data-theme] .modal.note-editor-dialog .record-category-options>button[aria-selected="true"]{background:var(--category-selected);font-weight:650}
+.record-category-options>button[aria-selected="true"]>svg{visibility:visible}
+html[data-theme] .modal.note-editor-dialog .record-category-options>button:hover:not(:disabled){background:#cbdcfc}
+html[data-theme] .modal.note-editor-dialog .record-category-options>button[aria-selected="true"]:hover:not(:disabled){background:#f5f5af}
+html[data-theme] .modal.note-editor-dialog .record-category-options>button:focus-visible{outline:2px solid #205eae;outline-offset:-5px}
+.record-category-status,.record-category-error{margin:0;padding:10px 12px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.record-category-error{background:#fff2f0;color:#993b40}
+.record-category-error p{margin:0}
+.record-category-error button{min-height:36px;margin-top:6px;text-decoration:underline}
+@media(max-width:520px){
+ .record-category-picker{width:108px}
+ html[data-theme] .modal.note-editor-dialog .record-category-picker .record-category-trigger{padding:8px;gap:4px;font-size:12px}
+ html[data-theme] .modal.note-editor-dialog .record-category-options>button{padding:10px 7px;gap:4px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.record-category-trigger>svg,.record-category-options>button{transition:none}}

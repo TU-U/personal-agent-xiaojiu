@@ -1,0 +1,41 @@
+.app-shell .sidebar .brand { margin-bottom: 27px; }
+.app-shell .sidebar .brand small { letter-spacing: .18em; }
+.app-shell .sidebar-navigation > nav { margin-top: 8px; }
+.app-shell .sidebar > .sidebar-bottom {
+  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  margin-top: 14px;
+  padding-top: 10px;
+}
+.app-shell .sidebar-bottom .nav-item { min-height: 42px; }
+html[data-theme] .app-shell .sidebar .new-note,
+html[data-theme] .app-shell .sidebar .new-note:hover {
+  min-height: 43px;
+  border: 1px solid var(--accent-hover);
+  border-radius: 9px;
+  box-shadow: none;
+  transform: none;
+}
+html[data-theme] .app-shell .sidebar .new-note > span { background: #ffffff26; }
+html[data-theme] .app-shell .sidebar .nav-item:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+html[data-theme] .app-shell .sidebar .nav-item.active { background: var(--accent-soft); color: var(--accent-hover); }
+html[data-theme] .app-shell .mobile-bottom-nav { border-color: #d8e2e6; }
+html[data-theme] .app-shell .mobile-bottom-nav button.active { background: var(--accent-soft); color: var(--accent-hover); }
+.app-shell .compact-pet .pet-buddy { right: 10px; bottom: 10px; width: 60px; }
+.app-shell .compact-pet .pet-buddy-button { width: 56px; height: 56px; }
+.app-shell .compact-pet .pet-buddy-name { display: none; }
+.app-shell .compact-pet .pet-buddy-speech { right: 54px; bottom: 36px; }
+.app-shell .sidebar .nav-item:focus-visible,
+.app-shell .mobile-bottom-nav button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.app-shell .main-content:focus { outline-offset: -4px; }
+
+@media (max-width: 700px) {
+  .app-shell .workspace-menu-button { box-shadow: none; border: 1px solid #c5d5da; }
+  .app-shell .mobile-bottom-nav button { flex: 1; min-width: 0; max-width: 94px; font-size: 11px; }
+  .app-shell .hide-pet-on-mobile { display: none; }
+}
+
+@media (max-height: 610px) {
+  .app-shell .sidebar .brand { margin-bottom: 14px; }
+  .app-shell .sidebar > .sidebar-bottom { margin-top: 6px; padding-top: 4px; }
+  .app-shell .sidebar-bottom .nav-item { min-height: 36px; }
+}

@@ -1,20 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if ! command -v node >/dev/null 2>&1; then
-  if [ -s "$HOME/.nvm/nvm.sh" ]; then source "$HOME/.nvm/nvm.sh"; fi
+
+port="${PORT:-4317}"
+export no_proxy="127.0.0.1,localhost,::1${no_proxy:+,$no_proxy}${NO_PROXY:+,$NO_PROXY}"
+export NO_PROXY="$no_proxy"
+
+if curl -fsS --max-time 2 "http://127.0.0.1:$port/api/v1/health" >/dev/null 2>&1; then
+  echo "拾光已经运行，请打开 http://localhost:$port"
+  exit 0
 fi
-if ! command -v node >/dev/null 2>&1; then echo '需要 Node.js 24 或更新版本。'; exit 1; fi
+
+node_supported() {
+  command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 24 ? 1 : 0)'
+}
+if ! node_supported && [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
+  source "${NVM_DIR:-$HOME/.nvm}/nvm.sh" --no-use
+  nvm use --silent 24 || true
+fi
+if ! node_supported || ! command -v npm >/dev/null 2>&1; then
+  echo '启动拾光需要 Node.js 24 或更新版本，以及 npm。' >&2
+  exit 1
+fi
+
+if [ ! -f contracts/openapi.json ] && command -v git >/dev/null 2>&1; then
+  submodule_status="$(git submodule status -- contracts 2>/dev/null || true)"
+  if [[ "$submodule_status" == -* ]]; then git submodule update --init -- contracts; fi
+fi
 if [ ! -f contracts/openapi.json ] || [ ! -f contracts/generated/routes.mjs ]; then
   echo '缺少协议 Submodule，请按 docs/26-contract-governance-implementation.md 初始化 contracts 后再启动。'; exit 1
 fi
-if [ ! -d node_modules ]; then npm ci; fi
+if [ ! -x node_modules/.bin/tsc ] || [ ! -x node_modules/.bin/vite ]; then npm ci; fi
 if [ ! -f dist/index.html ]; then npm run build; fi
 node scripts/ensure-queue.mjs || true
 source scripts/start-retrieval.sh
-if curl -fsS --max-time 2 http://127.0.0.1:4317/api/health >/dev/null 2>&1; then
-  echo '拾光已经运行，请打开 http://localhost:4317'; exit 0
-fi
 model_path='.local-model/qwen2.5-1.5b-instruct-q4_k_m.gguf'
 model_pid=''
 if [ ! -f server/ai/provider.local.mjs ] && [ -f "$model_path" ] && [ -x .local-model/llama-b10964/llama-server ] && [ "$(stat -c%s "$model_path")" = '1117320736' ]; then

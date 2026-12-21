@@ -15,7 +15,7 @@ test('home, source pages and pet reuse the same prompt and remove it together af
  await pet.hover();const table=page.getByLabel('小九提示表');await expect(table.locator('[data-pet-reminder-id="event:shared-event:check"]')).toContainText('小九：统一要事检查消息');
  await page.getByLabel('收起小九面板').click();await home.getByRole('button').click();await expect(page.locator('#event-shared-event')).toBeFocused();await expect(page.locator('#event-shared-event')).toContainText('小九：统一要事检查消息');
  await pet.hover();await table.getByRole('button',{name:'查看：统一监督测试',exact:true}).click();
- await expect(page.getByRole('dialog')).toHaveCount(1);await expect(page.getByRole('dialog')).toContainText('本次执行证据');
+ await expect(page.getByRole('dialog')).toHaveCount(1);await expect(page.getByRole('dialog')).toContainText('本次任务验收');
  await page.getByLabel('稍后检查时间',{exact:true}).fill('2099-01-01T12:00');await page.getByRole('button',{name:'安排稍后检查',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
  await expect(page.getByLabel('1 项待处理提示')).toBeVisible();await expect(page.locator('[data-pet-reminder-id="workRun:shared-run:due"]')).toHaveCount(0);await expect(page.getByText('过期的独立催促',{exact:true})).toHaveCount(0);
  await page.getByRole('navigation',{name:'主导航'}).getByRole('button',{name:'记录'}).click();await expect(todayTasks).toContainText(task.title);await expect(todayTasks).not.toContainText('统一任务检查消息');

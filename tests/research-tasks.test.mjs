@@ -14,7 +14,7 @@ const {quoteResearchModel}=await import('../server/agent/research/research-prici
 const {REPORT_CLOSING_MICROS}=await import('../server/agent/research/research-limits.mjs');
 const {createBackgroundQueue}=await import('../server/core/background-jobs.mjs');
 const {petReminders}=await import('../server/pet/pet-reminders.mjs');
-const {ensureRuns}=await import('../server/pet/supervision/work-tasks.mjs');
+const {ensureRuns}=await import('../server/domain/tasks/execution/work-tasks.mjs');
 const brief={topic:'学习数据库事务',background:'有一篇学习笔记',questions:['事务是什么？'],constraints:'先了解基本原理',type:'learning',asOf:'',expectedOutput:'概念、路径和练习',web:true};
 const plan={goal:'了解事务',conditions:'已有学习笔记',known:['有个人记录'],unknown:['尚未实操'],steps:['阅读原文','说明概念','给出练习'],deliverable:'学习路径'};
 let calls=0;
@@ -104,7 +104,7 @@ test('cancelled/changed-source job cannot publish a late result or bypass old ta
  const {job,result}=await run(active,false);save('note',{...source,content:'资料已修改'},source.revision);
  assert.throws(()=>fileJobs.finish(job.id,job.lease_token,result,handlers.research.commit),/版本已变化/);assert.equal(all('artifact').filter(a=>a.taskId===task.id).length,0);
  const current=get(task.id,'workTask');researchTaskAction(task.id,{action:'cancel',opId:randomUUID(),revision:current.revision});assert.equal(fileJobs.finish(job.id,job.lease_token,result,handlers.research.commit),false);assert.equal(researchBudget().snapshot(task.id).state,'cancelled');
- const {runWorkTask}=await import('../server/pet/supervision/work-tasks.mjs');await assert.rejects(runWorkTask(task.id),/共享后台队列/);
+ const {runWorkTask}=await import('../server/domain/tasks/execution/work-tasks.mjs');await assert.rejects(runWorkTask(task.id),/共享后台队列/);
 });
 test('budget exhaustion publishes explicit program progress without a final model request',async()=>{
  const task=create();await run(task);const ledger=researchBudget(),left=ledger.snapshot(task.id).remainingMicros;

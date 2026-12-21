@@ -2,8 +2,12 @@ import {test,after} from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';
 const dir=await mkdtemp(join(tmpdir(),'work-context-'));process.env.DATA_DIR=dir;process.env.SEED_DEMO='false';process.env.WORKER_MODE='true';
 const {db,save,get,all}=await import('../server/store.mjs');
-const {createWorkTask}=await import('../server/pet/supervision/work-tasks.mjs');
+const {createWorkTask}=await import('../server/domain/tasks/execution/work-tasks.mjs');
 after(async()=>{db.close();await rm(dir,{recursive:true,force:true});});
+test('explicit supervision keeps the human execution mode in the saved plan',async()=>{
+ const task=await createWorkTask({goal:'阅读并写下心得',executionMode:'supervision',startTime:'10:00',time:'11:00'},{generate:async()=>JSON.stringify({goal:'阅读',conditions:'书籍已准备',steps:['阅读','写心得'],deliverable:'三点心得'})});
+ assert.equal(task.executionMode,'supervision');assert.equal(task.status,'draft');assert.equal(task.startTime,'10:00');assert.equal(task.time,'11:00');assert.deepEqual(task.outputs,[]);
+});
 test('ordinary plan receives selected sources and thread constraints; changed input cannot commit',async()=>{
  const note=save('note',{title:'数据库笔记',content:'无关内容\n'.repeat(1500)+'事务回滚需要原子性。',status:'ready'});
  const turn=save('conversation',{query:'必须在本地学习',body:'尚未确认的练习建议',references:[],sources:[]});

@@ -1,3 +1,4 @@
+import {openNoteMore} from './note-detail-tools';
 import {test,expect} from '@playwright/test';
 import {readFile,writeFile} from 'node:fs/promises';
 test('real multi-image note summary and event draft retain image facts and save only after confirmation',async({page,context})=>{
@@ -9,8 +10,8 @@ test('real multi-image note summary and event draft retain image facts and save 
  await page.goto('/');await page.getByRole('button',{name:'进入演示空间'}).click();await expect(page.locator('.app-shell')).toBeVisible();
  let note=await(await page.request.post('/api/v1/notes',{data:{title:'合成活动计划与独立午餐账单',content:'两张图是虚构练习素材。活动计划和午餐账单分开说明，不要将账单金额加到活动支出里；活动尚未执行。',tags:[]}})).json();
  for(const [name,buffer] of [['活动草案.png',planImage],['独立午餐账单.png',receipt]] as const){const response=await page.request.post('/api/v1/notes/'+note.id+'/images',{multipart:{revision:String(note.revision),images:{name,mimeType:'image/png',buffer}}});expect(response.ok()).toBe(true);note=await response.json();}
- await page.reload();await page.getByRole('button',{name:'打开记录：'+note.title,exact:true}).click();
- const summaryResponse=page.waitForResponse(r=>r.url().endsWith('/summarize')&&r.request().method()==='POST');await page.getByRole('button',{name:'AI 归纳',exact:true}).click();const summarizedResponse=await summaryResponse;expect(summarizedResponse.ok()).toBe(true);const summarized=await summarizedResponse.json();
+ await page.reload();await page.getByRole('button',{name:'查看记录：'+note.title,exact:true}).click();
+ const summaryResponse=page.waitForResponse(r=>r.url().endsWith('/summarize')&&r.request().method()==='POST');await openNoteMore(page);await page.getByRole('button',{name:'AI 归纳',exact:true}).click();const summarizedResponse=await summaryResponse;expect(summarizedResponse.ok()).toBe(true);const summarized=await summarizedResponse.json();
  expect(summarized.summary).toContain('200');expect(summarized.summary).toContain('35.5');expect(summarized.summary).toMatch(/未.*(预订|付款|执行)|尚未/);expect(summarized.summaryInputs.imageIds).toHaveLength(2);
  await page.getByRole('dialog',{name:'记录详情'}).getByRole('button',{name:'关闭窗口'}).click();
  const created=await page.request.post('/api/v1/events',{data:{title:'待整理的合成活动',summary:'请结合活动图片整理，独立午餐账单不要并入活动预算。',sourceNoteId:note.id,priority:'normal',eventType:'one_off'}});expect(created.ok()).toBe(true);const event=await created.json();

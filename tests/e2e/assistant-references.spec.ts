@@ -1,3 +1,4 @@
+import {openAssistantTools} from './assistant-tools';
 import {test,expect} from '@playwright/test';
 
 test('a chat turn can cite an existing note and event on desktop and mobile',async({page})=>{
@@ -7,7 +8,7 @@ test('a chat turn can cite an existing note and event on desktop and mobile',asy
  expect((await page.request.post('/api/v1/notes',{data:{title:noteTitle,content:'去海边前查询潮汐时间，带好雨具。',project:'生活',tags:[]}})).ok()).toBe(true);
  expect((await page.request.post('/api/v1/events',{data:{title:eventTitle,summary:'出发前确认交通和潮汐。',project:'生活',tags:[],priority:'normal',dueAt:''}})).ok()).toBe(true);
  await page.goto('/#assistant');
- await page.getByRole('button',{name:'引用记录或要事'}).click();
+ await openAssistantTools(page);await page.getByRole('button',{name:'引用记录或要事'}).click();
  const picker=page.getByRole('dialog',{name:'引用记录或要事'});
  await picker.getByLabel('搜索可引用资料').fill(noteTitle);
  await picker.getByRole('button',{name:new RegExp(noteTitle)}).click();
@@ -18,7 +19,7 @@ test('a chat turn can cite an existing note and event on desktop and mobile',asy
  await expect(page.locator('.composer-references')).toContainText(noteTitle);
  await expect(page.locator('.composer-references')).toContainText(eventTitle);
  await page.getByLabel('向助手提问').fill('这件事出发前要做什么？');
- await page.getByRole('button',{name:/整理搜索简报/}).click();
+ await openAssistantTools(page);await page.getByRole('button',{name:/整理搜索简报/}).click();
  const brief=page.getByRole('dialog',{name:'DeepSeek 联网搜索简报'});
  await expect(brief.getByLabel('搜索简报内容')).toHaveValue(/请严格按此格式回答/);
  await expect(brief.getByLabel('搜索简报内容')).toHaveValue(new RegExp(noteTitle));

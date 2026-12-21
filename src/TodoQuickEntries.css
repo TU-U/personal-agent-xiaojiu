@@ -1,0 +1,25 @@
+.todo-quick-entries[hidden] { display: none; }
+.todo-panel .todo-list { gap: 0; max-height: 225px; }
+.todo-panel .todo-list > li { min-width: 0; min-height: 45px; }
+.todo-panel .todo-list-grouped { max-height: none; overflow: visible; }
+.todo-panel .todo-list > .todo-overflow { display: block; padding: 0; margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; background: #e3f0f650; }
+.todo-overflow-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; color: var(--muted); font-size: 12px; }
+.todo-overflow-heading > span:first-child { color: var(--text); font-weight: 600; }
+.todo-overflow-items { list-style: none; padding: 0 4px 4px; margin: 0; max-height: 180px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #9fcfe2 transparent; scroll-padding-block: 6px; }
+.todo-panel .todo-overflow-items > li { min-height: 45px; }
+.todo-panel .todo-overflow-items > li:last-child { border-bottom: 0; }
+.todo-entry-slots { list-style: none; padding: 0; margin: 0; }
+.todo-entry-slots > li { border-bottom: 1px solid #dbe5e7; }
+.todo-entry-line { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 5px; border-radius: 6px; }
+.todo-entry-line:focus-within { background: #e3f0f680; }
+.todo-slot-marker { flex: none; width: 34px; height: 34px; display: grid; place-items: center; }
+.todo-slot-marker::after { content: ''; width: 16px; height: 16px; border: 1px solid #c4d2d6; border-radius: 50%; background: #fff; }
+.todo-quick-entries .todo-entry-line input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 4px; background: transparent; border: 0; border-radius: 4px; box-shadow: none; color: var(--text); font-size: 12px; }
+.todo-entry-line input::placeholder { color: var(--muted); }
+.todo-entry-line input:focus { outline: 2px solid var(--accent); outline-offset: -2px; box-shadow: none; }
+.todo-entry-saving { display: grid; place-items: center; width: 28px; flex: none; color: var(--accent); }
+.todo-entry-saving .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.todo-entry-retry { min-height: 44px; padding: 6px 10px; color: var(--accent); font-size: 12px; }
+.todo-entry-error { margin: 0; padding: 2px 8px 8px 48px; color: #a43f32; font-size: 12px; line-height: 1.5; }
+.todo-entry-hint { margin: 9px 5px 0; color: var(--muted); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .todo-entry-saving .spin { animation: none; } }

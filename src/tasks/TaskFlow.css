@@ -1,0 +1,87 @@
+/* The list is for choosing a task; execution details stay inside that task. */
+.tasks-workspace .work-tasks-page{padding:4px 0 24px;overflow:visible;--task-surface:color-mix(in srgb,var(--paper) 88%,transparent);--task-divider:color-mix(in srgb,var(--text) 10%,transparent)}
+.work-tasks-page .task-dashboard{margin:0}
+.task-dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:14px 0 24px}
+.work-tasks-page .task-dashboard-heading h2{margin:0;font-size:22px;line-height:1.5;letter-spacing:-.4px}
+.task-dashboard-heading p{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.8}
+.task-dashboard-heading>.btn{flex-shrink:0}
+.task-list-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+.task-status-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.task-status-filters>button,.task-detail-tabs>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;background:color-mix(in srgb,var(--paper) 48%,transparent);color:var(--text);padding:10px 14px;font-size:13px;transition:background-color .15s,color .15s;box-shadow:none;transform:none}
+.task-status-filters>button>span{font-size:11px;min-width:16px;font-variant-numeric:tabular-nums;opacity:.7}
+.task-status-filters>button[aria-pressed=true]{background:var(--accent-hover);color:white}
+.task-status-filters>button:hover:not([aria-pressed=true]){background:var(--task-surface)}
+.work-tasks-page .task-list-search{display:flex;align-items:center;gap:9px;min-width:180px;width:220px;padding:0 12px;background:var(--task-surface);color:var(--muted);border-radius:10px}
+html[data-theme] .work-tasks-page .task-list-search input{min-width:0;width:100%;padding:10px 0;background:transparent;font-size:13px;border:0;outline:none;box-shadow:none}
+.task-list-search:focus-within{outline:2px solid var(--accent-hover);outline-offset:2px}
+.task-list-search>svg{flex-shrink:0}
+.task-list-search>button{display:grid;place-items:center;flex-shrink:0;width:32px;min-height:36px;background:transparent;color:var(--muted);border:0}
+.work-tasks-page button:focus-visible{outline:2px solid var(--accent-hover);outline-offset:3px}
+.work-tasks-page .task-list-empty{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:230px;padding:30px;border-radius:15px;background:var(--task-surface);color:var(--muted)}
+.task-list-empty h3{color:var(--text);font-size:17px;margin:0}
+.task-list-empty p{font-size:13px;margin:0;line-height:1.8}
+/* Dialogs have enough opacity for reading long task content. */
+html[data-theme] .tasks-workspace .work-tasks-page .modal{background:color-mix(in srgb,var(--paper) 96%,transparent);box-shadow:0 20px 70px #15374726}
+html[data-theme] .work-tasks-page .modal.wide{width:min(860px,100%)}
+.work-tasks-page .task-detail-panel,.work-tasks-page .task-create-panel{padding:24px 30px 30px}
+.task-create-intro{color:var(--muted);font-size:13px;margin:0 0 24px;line-height:1.8}
+.task-create-sources{order:3;background:var(--task-field);border-radius:10px;padding:0 14px}
+.task-create-form .task-form-actions{order:4}
+.task-create-sources>summary{font-size:13px;color:var(--muted)}
+.work-tasks-page .task-detail-heading h2{font-size:21px;line-height:1.6;margin:8px 0 22px;overflow-wrap:anywhere}
+.task-detail-state{font-size:12px;color:var(--accent-hover);font-weight:600}
+.task-detail-tabs{display:flex;gap:6px;margin-bottom:24px;border-bottom:1px solid var(--task-divider);padding-bottom:12px}
+.task-detail-tabs>button{background:transparent;color:var(--muted)}
+.task-detail-tabs>button[aria-pressed=true]{color:var(--accent-hover);background:var(--accent-soft)}
+.task-detail-tabs span{font-size:11px}
+.task-plan-content[hidden]{display:none}
+.task-plan-content{display:grid;gap:20px}
+.task-plan-content h3{font-size:14px;margin:0 0 10px}
+.task-plan-content p,.task-plan-content li{font-size:14px;line-height:1.9;overflow-wrap:anywhere}
+.task-plan-content p{margin:4px 0}
+.task-plan-steps ol{padding-left:22px;margin:8px 0}
+.task-plan-steps li{padding:4px 0 4px 3px}
+.task-plan-requirements{padding:18px;border-radius:12px;background:var(--task-field)}
+.task-plan-materials>summary{font-size:13px;color:var(--muted)}
+.task-detail-history{display:grid;gap:10px}
+.task-history-entry{padding:0 18px;border-radius:12px;background:var(--task-field)}
+.task-history-entry>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.task-history-entry>summary::after{content:'＋';color:var(--muted)}
+.task-history-entry[open]>summary::after{content:'−'}
+.task-history-entry>summary>span:nth-child(2){margin-left:auto;font-size:12px;color:var(--muted)}
+.task-history-entry .task-run-card{padding:12px 0 20px}
+.task-run-card{display:flex;flex-direction:column;gap:20px;min-width:0}
+.task-run-card:focus{outline:none}
+.task-run-date{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.task-progress{display:flex;gap:8px;list-style:none;padding:0;margin:0;justify-content:space-between}
+.task-progress li{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.task-progress li>span{display:grid;place-items:center;width:23px;height:23px;flex:none;border-radius:50%;background:var(--task-field);font-size:11px;font-weight:600}
+.task-progress li.current{color:var(--accent-hover);font-weight:650}
+.task-progress li.current>span{background:var(--accent-hover);color:white}
+.task-progress li.done>span{background:var(--accent-soft);color:var(--accent-hover)}
+.task-run-metrics{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--task-field);padding:18px;border-radius:12px;gap:16px}
+.task-run-metrics>div{display:flex;flex-direction:column;gap:7px;min-width:0}
+.task-run-metrics>div+div{padding-left:16px;border-left:1px solid var(--task-divider)}
+.task-run-metrics span{font-size:12px;color:var(--muted)}
+.task-run-metrics strong{font-size:15px;line-height:1.5;font-weight:600;font-variant-numeric:tabular-nums}
+.task-run-metrics>div:first-child strong{font-size:25px;line-height:1.1}
+.task-run-metrics small{font-size:12px;font-weight:400}
+.task-run-requirements h3,.task-assessment-result h3{font-size:14px;margin:0 0 10px}
+.task-run-requirements ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.task-run-requirements li{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+.task-run-requirements li svg{flex:none;margin-top:4px;color:var(--muted)}
+.task-run-card p{font-size:14px;line-height:1.8;overflow-wrap:anywhere;margin:0}
+.task-run-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:4px 0}
+.task-run-note{color:var(--muted)}
+.task-run-history{border-top:1px solid var(--task-divider);padding-top:8px}
+.task-run-history>summary{font-size:13px;color:var(--muted)}
+.task-run-history>p,.task-run-history>details{margin:12px 0}
+.task-run-card .task-recap{padding:8px 16px;border-radius:12px;background:var(--task-field)}
+.task-run-card .task-recap>.phase-panel{padding:8px 0 12px}
+.task-run-card .task-recap .task-inline-actions{margin-top:16px}
+.task-run-card .task-recap .small-copy{margin-top:14px}
+.task-assessment-result{padding:18px;border-radius:12px;background:var(--accent-soft)}
+.task-reminder-warning{padding:14px 16px;border-radius:10px;background:#faebd0;color:#805914}
+@media(max-width:1100px){.task-list-toolbar{align-items:stretch;gap:12px}.work-tasks-page .task-list-search{flex:1;min-width:180px}.task-status-filters{gap:4px}.task-status-filters>button{padding-inline:10px}}
+@media(max-width:800px){.task-dashboard-heading{gap:12px}.task-detail-panel .task-progress{flex-wrap:wrap;gap:10px 16px}.work-tasks-page .task-detail-panel,.work-tasks-page .task-create-panel{padding:20px}.task-run-metrics{gap:12px;padding:14px}.task-run-metrics strong{font-size:13px}.task-run-metrics>div+div{padding-left:12px}}
+@media(prefers-reduced-motion:reduce){.task-status-filters>button,.task-detail-tabs>button{transition:none}}

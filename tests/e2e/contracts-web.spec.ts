@@ -7,7 +7,7 @@ test('web uses v1 for login, save and reload while old reads see the same note',
  const loggedIn=page.waitForResponse(response=>response.url().endsWith('/api/v1/login')&&response.request().method()==='POST');
  await page.getByRole('button',{name:'进入演示空间'}).click();expect((await loggedIn).status()).toBe(200);
  await expect(page.locator('.app-shell')).toBeVisible();
- await page.locator('.capture-prompt').click();
+ await page.locator('.records-new-note').click();
  await page.getByLabel('记录标题',{exact:true}).fill('协议迁移网页验收');
  await page.getByLabel('记录内容',{exact:true}).fill('# 完整内容\n\n1. 先记录\n2. 再讨论');
  const saved=page.waitForResponse(response=>response.url().endsWith('/api/v1/notes')&&response.request().method()==='POST');

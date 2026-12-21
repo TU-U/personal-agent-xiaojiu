@@ -1,6 +1,5 @@
 import {markNoteMemoriesChanged} from '../domain/memory/memory-source.mjs';
 import {noteReadableText} from '../domain/shared/source-content.mjs';
-import {enqueueClassification} from '../domain/notes/classification.mjs';
 import path from 'node:path';
 import {z} from 'zod';
 import {db,DATA_DIR,get,save,transaction} from '../store.mjs';
@@ -43,7 +42,7 @@ export const audioHandlers={'transcribe-audio':{
   const {note,attachment}=source(job),valid=validateTranscript(result);
   const transcript={...valid,audioAttachmentId:attachment.id,sourceRevision:job.revision,transcriptRevision:(note.transcript?.transcriptRevision||0)+1,edited:false};
   preserveTranscriptVersion(note);
-  const updated=save('note',{...note,transcript,transcriptOriginal:transcript,status:valid.diarization.state==='failed'?'partial':'ready',summaryStale:note.summaryMode==='ai',notice:valid.diarization.state==='failed'?valid.diarization.error:'转写完成，请核对文字和说话人；识别结果可能有误。'},note.revision);enqueueClassification(updated);markNoteMemoriesChanged(note.id,'来源录音转写已更新，请重新确认');
+  save('note',{...note,transcript,transcriptOriginal:transcript,status:valid.diarization.state==='failed'?'partial':'ready',summaryStale:note.summaryMode==='ai',notice:valid.diarization.state==='failed'?valid.diarization.error:'转写完成，请核对文字和说话人；识别结果可能有误。'},note.revision);markNoteMemoriesChanged(note.id,'来源录音转写已更新，请重新确认');
  }
 }};
 export function installAudioJobs(app){

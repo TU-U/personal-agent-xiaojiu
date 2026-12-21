@@ -10,6 +10,15 @@ import JSZip from 'jszip';
 const port=4431,base=`http://127.0.0.1:${port}`;let server,dir,cookie='';
 async function request(url,method='GET',body,auth=true){const r=await fetch(base+'/api'+url,{method,headers:{...(auth?{cookie}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json(),headers:r.headers};}
 async function miniWechatXlsx(){const zip=new JSZip();zip.file('xl/workbook.xml','<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="账单" sheetId="1" r:id="rId1"/></sheets></workbook>');zip.file('xl/_rels/workbook.xml.rels','<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>');const rows=[['交易时间','交易类型','交易对方','商品','收/支','金额(元)','支付方式','当前状态','交易单号','商户单号','备注'],['46106.5','消费','示例商户','晚餐','支出','22.5','零钱','支付成功','api-fixture-1','m1','/']];const col=i=>{let s='';for(i++;i;i=Math.floor((i-1)/26))s=String.fromCharCode((i-1)%26+65)+s;return s;};zip.file('xl/worksheets/sheet1.xml',`<worksheet><sheetData>${rows.map((row,r)=>`<row r="${r+1}">${row.map((value,c)=>`<c r="${col(c)}${r+1}" t="inlineStr"><is><t>${value}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`);return zip.generateAsync({type:'nodebuffer'});}
+async function importAccountingFixture(bytes,name,opId,session=cookie){
+ const form=new FormData();form.append('file',new Blob([bytes]),name);form.append('opId',opId);
+ const result=await fetch(base+'/api/accounting/imports',{method:'POST',headers:{cookie:session},body:form});
+ return {status:result.status,data:await result.json()};
+}
+function accountingImportChoice(row){
+ const {source,...draft}=row.draft;
+ return {rowId:row.rowId,decision:'include',draft:{...draft,category:'美食',channel:source,merchant:row.values.merchant}};
+}
 before(async()=>{dir=await mkdtemp(path.join(os.tmpdir(),'shiguang-api-'));server=spawn(process.execPath,['server/index.mjs'],{env:{...process.env,PORT:String(port),DATA_DIR:path.join(dir,'.data'),SEED_DEMO:'false',AUTO_CLASSIFY_ENABLED:'false'},stdio:'pipe'});let log='';server.stderr.on('data',s=>log+=s);for(let i=0;i<120;i++){try{if((await fetch(base+'/api/health')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));if(i===119)throw new Error('server start: '+log);}const r=await request('/login','POST',{code:'shiguang-demo'},false);cookie=r.headers.get('set-cookie').split(';')[0];});
 after(async()=>{server?.kill();await new Promise(r=>setTimeout(r,250));if(dir)await rm(dir,{recursive:true,force:true});});
 test('unauthenticated data and export are private',async()=>{assert.equal((await request('/bootstrap','GET',undefined,false)).status,401);assert.equal((await request('/export','GET',undefined,false)).status,401);assert.equal((await request('/ai/logs','GET',undefined,false)).status,401);assert.ok(Array.isArray((await request('/ai/logs')).data.items));});
@@ -50,19 +59,40 @@ test('accounting entries persist, validate, revise, de-duplicate, and update bud
  assert.equal((await request('/bootstrap')).data.transactions.some(tx=>tx.id===created.data.id),true);
  const edited=await request('/transactions/'+created.data.id,'PATCH',{type:'expense',amount:'40',category:'美食',date:'2026-09-28',note:'晚饭改账',revision:created.data.revision});assert.equal(edited.status,200);assert.equal(edited.data.id,created.data.id);assert.equal(edited.data.amountCents,4000);
  assert.equal((await request('/transactions/'+created.data.id,'PATCH',{type:'expense',amount:'41',category:'美食',date:'2026-09-28',revision:1})).status,409);
- const imported={type:'expense',amountCents:2250,category:'交通',date:'2026-09-28',note:'地铁',source:'wechat',sourceRef:'wx-fixture-id'};
- const first=await request('/transactions/import/commit','POST',{transactions:[imported,imported]});assert.deepEqual(first.data,{imported:1,skipped:1});
- const retry=await request('/transactions/import/commit','POST',{transactions:[imported]});assert.deepEqual(retry.data,{imported:0,skipped:1});
- const budget=await request('/accounting/budget','PATCH',{amount:'2300.00'});assert.equal(budget.data.amountCents,230000);
+ const bytes=await miniWechatXlsx();
+ const upload=await importAccountingFixture(bytes,'statement.xlsx','api-statement-first');assert.equal(upload.status,201);
+ const batch=upload.data,path='/accounting/imports/'+batch.id;
+ const review=await request(path+'/review','POST',{opId:'api-review-first',revision:batch.revision,choices:[accountingImportChoice(batch.rows[0])]});
+ assert.equal(review.status,200);
+ const {reviewId,reviewToken}=review.data;
+ const commit={opId:'api-commit-first',revision:batch.revision,reviewId,reviewToken,approved:true,duplicateAcknowledgements:[]};
+ const first=await request(path+'/commit','POST',commit);assert.equal(first.status,200);assert.equal(first.data.imported,1);
+ assert.deepEqual((await request(path+'/commit','POST',commit)).data,first.data);
+ const second=(await importAccountingFixture(bytes,'statement.xlsx','api-statement-second')).data,secondPath='/accounting/imports/'+second.id;
+ const duplicate=await request(secondPath+'/review','POST',{opId:'api-review-second',revision:second.revision,choices:[accountingImportChoice(second.rows[0])]});
+ assert.ok(duplicate.data.duplicates[0].matches.some(match=>match.id===first.data.transactionIds[0]&&match.basis.includes('same_channel_trade_id')));
+ const blocked=await request(secondPath+'/commit','POST',{...commit,opId:'api-commit-second',revision:second.revision,reviewId:duplicate.data.reviewId,reviewToken:duplicate.data.reviewToken});
+ assert.equal(blocked.status,409);
+ assert.equal((await request('/transactions')).data.transactions.filter(tx=>tx.sourceRef==='api-fixture-1').length,1);
+ const budget=await request('/accounting/budget','PATCH',{amount:'2300.00',revision:0});assert.equal(budget.data.amountCents,230000);
  assert.equal((await request('/bootstrap')).data.accountingBudget.amountCents,230000);
  assert.equal((await request('/transactions/'+edited.data.id,'DELETE',{revision:edited.data.revision})).status,200);
  assert.equal((await request('/transactions/'+edited.data.id,'GET')).status,404);
 });
 test('WeChat Excel rows are staged for review and screenshot OCR requires a configured vision model',async()=>{
- const denied=new FormData();denied.append('file',new Blob([await miniWechatXlsx()]),'statement.xlsx');assert.equal((await fetch(base+'/api/transactions/import/preview',{method:'POST',body:denied})).status,401);
- const form=new FormData();form.append('file',new Blob([await miniWechatXlsx()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'statement.xlsx');
- const preview=await fetch(base+'/api/transactions/import/preview',{method:'POST',headers:{cookie},body:form});assert.equal(preview.status,200);const data=await preview.json();assert.equal(data.rows.length,1);assert.equal(data.rows[0].amountCents,2250);assert.equal(data.rows[0].categorySource,'待确认');assert.equal(data.rows[0].duplicate,false);
- const image=await readFile('tests/fixtures/sample.png');const screenshot=new FormData();screenshot.append('file',new Blob([image],{type:'image/png'}),'receipt.png');const ocr=await fetch(base+'/api/transactions/ocr',{method:'POST',headers:{cookie},body:screenshot});assert.equal(ocr.status,422);
+ const bytes=await miniWechatXlsx();
+ assert.equal((await importAccountingFixture(bytes,'statement.xlsx','api-unauthenticated-import','')).status,401);
+ const preview=await importAccountingFixture(bytes,'statement.xlsx','api-review-only-import');assert.equal(preview.status,201);
+ const data=preview.data;
+ assert.equal(data.status,'review');assert.equal(data.rows.length,1);assert.equal(data.rows[0].draft.amountCents,2250);assert.equal(data.rows[0].draft.category,'');assert.equal(data.rows[0].decision,'pending');
+ assert.ok(data.rows[0].duplicateCandidates.length===0);
+ const original=await fetch(base+data.original.url,{headers:{cookie}});
+ assert.deepEqual(Buffer.from(await original.arrayBuffer()),bytes);
+ const image=await readFile('tests/fixtures/sample.png');
+ const ocr=await importAccountingFixture(image,'receipt.png','api-ocr-import');assert.equal(ocr.status,201);
+ assert.equal(ocr.data.status,'parse_failed');assert.match(ocr.data.error,/图片识别的模型/);assert.equal(ocr.data.rows.length,0);
+ const savedImage=await fetch(base+ocr.data.original.url,{headers:{cookie}});
+ assert.deepEqual(Buffer.from(await savedImage.arrayBuffer()),image);
 });
 test('daily todo lists retain dated history and completion state',async()=>{
  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);const day=`${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;

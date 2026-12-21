@@ -1,0 +1,14 @@
+.todo-title-button { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; min-height: 34px; padding: 0; text-align: left; }
+.todo-title-copy { display: block; flex: 1; min-width: 0; }
+.todo-title-text { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.todo-title-button > svg { opacity: .4; color: var(--accent); }
+.todo-title-button:hover > svg, .todo-title-button:focus-visible > svg { opacity: 1; }
+.todo-title-button:hover .todo-title-text { color: var(--accent); }
+.todo-panel .todo-list li.done .todo-title-text { color: var(--muted); text-decoration: line-through; }
+.todo-title-editor { flex: 1; min-width: 0; }
+.todo-title-input-row { display: flex; align-items: center; gap: 4px; }
+.todo-title-editor input { flex: 1; min-width: 0; min-height: 34px; padding: 4px 6px; font-size: 12px; }
+.todo-title-input-row > button { flex: none; display: grid; place-items: center; width: 28px; height: 34px; padding: 0; border-radius: 4px; }
+.todo-title-input-row > button:hover { background: var(--accent-soft); }
+.todo-title-error { margin: 4px 0; color: #a43f32; font-size: 12px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .todo-title-input-row .spin { animation: none; } }

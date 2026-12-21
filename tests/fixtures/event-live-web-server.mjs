@@ -7,9 +7,9 @@ const provider=JSON.parse(live.prepare("SELECT value FROM settings WHERE key='pr
 Object.assign(process.env,{SEED_DEMO:'false',WORKER_MODE:'true',FILE_WORKER_ENABLED:'false'});
 const {db,save,setSetting,get}=await import('../../server/store.mjs');setSetting('provider',provider);
 for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>db.prepare("DELETE FROM settings WHERE key='provider'").run());
-const {initializeEventLifecycle}=await import('../../server/domain/events/event-lifecycle.mjs');
+const {initializeEventLifecycle}=await import('../../server/domain/tasks/events/event-lifecycle.mjs');
 const {eventJobs,makeEventHandlers}=await import('../../server/jobs/event-jobs.mjs');
-const {generateEventReview}=await import('../../server/domain/events/events.mjs');
+const {generateEventReview}=await import('../../server/domain/tasks/events/events.mjs');
 const source=save('note',{title:'合成活动预算依据',type:'text',content:'活动预算上限200元。场地尚未预订，交通报价80元。必须先确认预算再付款。',tags:[],attachments:[],status:'ready'});
 const dueAt='2020-01-01T00:00:00.000Z';
 const high=initializeEventLifecycle({title:'合成高等级活动复核',summary:'准备直接支付场地180元及交通80元，并把场地登记为已预订。',priority:'high',eventType:'one_off',dueAt,sourceNoteId:source.id,tags:[]});

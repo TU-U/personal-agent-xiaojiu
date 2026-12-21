@@ -2,9 +2,9 @@ import {test,after} from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';
 const root=await mkdtemp(path.join(os.tmpdir(),'event-context-'));Object.assign(process.env,{DATA_DIR:root,SEED_DEMO:'false',WORKER_MODE:'true'});
 const {db,save,get,remove}=await import('../server/store.mjs');
-const {initializeEventLifecycle:create,confirmEventCheck:confirm}=await import('../server/domain/events/event-lifecycle.mjs');
+const {initializeEventLifecycle:create,confirmEventCheck:confirm}=await import('../server/domain/tasks/events/event-lifecycle.mjs');
 const {eventJobs,makeEventHandlers,reconcileEventJobs}=await import('../server/jobs/event-jobs.mjs');
-const {eventReviewContext,eventReviewStale}=await import('../server/domain/events/event-review-context.mjs');
+const {eventReviewContext,eventReviewStale}=await import('../server/domain/tasks/events/event-review-context.mjs');
 const jobFor=id=>eventJobs.get(db.prepare('SELECT id FROM background_jobs WHERE entity_id=? ORDER BY rowid DESC LIMIT 1').get(id).id);
 const past='2020-01-01T00:00:00.000Z';
 test('source changed during model prevents commit; updated review later becomes stale and cannot be confirmed',async()=>{

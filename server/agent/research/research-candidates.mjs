@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {get,save} from '../../store.mjs';
-import {initializeEventLifecycle} from '../../domain/events/event-lifecycle.mjs';
+import {initializeEventLifecycle} from '../../domain/tasks/events/event-lifecycle.mjs';
 import {researchPlanHash} from './research-approval.mjs';
 const text=max=>z.string().trim().min(1).max(max);
 export const researchCandidateFields={artifactId:text(100),artifactRevision:z.number().int().positive(),candidateIndex:z.number().int().min(0).max(7),title:text(160),description:text(2000)};

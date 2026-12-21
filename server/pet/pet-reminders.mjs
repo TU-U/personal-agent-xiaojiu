@@ -1,13 +1,13 @@
 import {currentAccountingCheck} from '../domain/accounting/accounting-settings.mjs';
 import {researchTaskStatus,researchReportAcknowledged} from '../agent/research/research-tasks.mjs';
-import {supervisionFeedback} from './supervision/supervision-feedback.mjs';
-import {supervisionReminderStatus} from './supervision/supervision-jobs.mjs';
-import {supervisionActive} from './supervision/supervision-runs.mjs';
+import {supervisionFeedback} from '../domain/tasks/execution/supervision-feedback.mjs';
+import {supervisionReminderStatus} from '../domain/tasks/execution/supervision-jobs.mjs';
+import {supervisionActive} from '../domain/tasks/execution/supervision-runs.mjs';
 import {createHash} from 'node:crypto';
 import {all,db,getSetting} from '../store.mjs';
 import {calendarDay} from '../domain/notes/todo-days.mjs';
 import {pendingMemoryBatches} from '../domain/memory/memory-lifecycle.mjs';
-import {eventReviewStale} from '../domain/events/event-review-context.mjs';
+import {eventReviewStale} from '../domain/tasks/events/event-review-context.mjs';
 
 const hourAt=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',hour:'2-digit',hourCycle:'h23'});
 function quietAt(time){
@@ -51,7 +51,7 @@ export function petReminders({clock=Date.now}={}){
    if(accountingCheck?.status==='pending')add('accountingCheck',accountingCheck,day,'accounting-check',accountingCheck.message,{page:'accounting',id:accountingCheck.id,day});
    const grouped=new Set();
    for(const task of tasks.values()){
-    if(!supervisionActive(task)||['waiting','review'].includes(task.status))continue;
+    if(!supervisionActive(task))continue;
     const overdue=runs.filter(run=>supervisionReminderStatus(run,{clock:()=>time})?.state!=='failed'&&run.taskId===task.id&&(run.logicalDay||run.day)<day&&['open','review'].includes(run.status)&&Date.parse(run.scheduledDueAt)<=time&&!(Date.parse(run.snoozedUntil)>time)&&(run.status==='review'||run.reminded&&run.reminders?.length));
     if(overdue.length<2)continue;
     overdue.forEach(run=>grouped.add(run.id));
@@ -62,11 +62,11 @@ export function petReminders({clock=Date.now}={}){
     const task=tasks.get(run.taskId),last=run.reminders?.at(-1);
     const reminderJob=supervisionReminderStatus(run,{clock:()=>time});
     if(task&&reminderJob?.state==='failed'){add('workRun',{...run,title:task.title||task.goal},reminderJob.id,'supervision-error','这次提醒处理失败了，还没有确认送达。可以到任务记录里重试哦。',{page:'workTasks',id:task.id,runId:run.id});continue;}
-    if(!task||!supervisionActive(task)||['waiting','review'].includes(task.status)||!['open','review'].includes(run.status)||Date.parse(run.snoozedUntil)>time)continue;
+    if(!task||!supervisionActive(task)||!['open','review'].includes(run.status)||Date.parse(run.snoozedUntil)>time)continue;
     if(run.status!=='review'&&(!run.reminded||!last||!(Date.parse(last.at)<=time)))continue;
     const key=run.status==='review'?'review':`${last.kind}:${last.at}`;
     const messages={start:'到约定开始时间了，可以开始啦。',due:'约定时间到了，请核对证据和完成情况哦。',followup:'这次进展还待确认，可以补交证据、改期或跳过。',snooze:'约定的稍后检查时间到了，来看一下进展吧。'};
-    add('workRun',{...run,title:task.title||task.goal},key,'supervision',run.status==='review'?'证据已提交，等你核对并确认这次完成情况。':messages[last.kind]||'有一条任务提示等你查看哦。',{page:'workTasks',id:task.id,runId:run.id},{dueAt:run.scheduledDueAt||(run.day&&task.time?`${run.day}T${task.time}:00+08:00`:null)});
+    add('workRun',{...run,title:task.title||task.goal},key,'supervision',run.status==='review'?(run.finishedAt&&!run.assessment?'本次执行已结束，来提交证据并验收吧。':'证据已提交，等你核对并确认这次完成情况。'):messages[last.kind]||'有一条任务提示等你查看哦。',{page:'workTasks',id:task.id,runId:run.id},{dueAt:run.scheduledDueAt||(run.day&&task.time?`${run.day}T${task.time}:00+08:00`:null)});
    }
    for(const task of tasks.values())if(task.executionMode==='research'&&researchTaskStatus(task).status==='failed')add('workTask',task,'research-failed:'+task.researchVersion,'research-error','这次调研执行失败了，输入和已有进度都还在，可以查看原因后决定是否重试。',{page:'workTasks',id:task.id});
    for(const task of tasks.values())if(task.executionMode==='research'&&task.status==='draft')add('workTask',task,'research-plan:'+task.planVersion,'research-plan','调研计划准备好了，请先核对问题、资料和预算，再由你确认开始。',{page:'workTasks',id:task.id});

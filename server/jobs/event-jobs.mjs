@@ -1,11 +1,11 @@
-import {eventOperation} from '../domain/events/event-operation.mjs';
+import {eventOperation} from '../domain/tasks/events/event-operation.mjs';
 import {z} from 'zod';
 import {validate} from '../core/validation.mjs';
-import {eventReviewContext,eventReviewStale} from '../domain/events/event-review-context.mjs';
+import {eventReviewContext,eventReviewStale} from '../domain/tasks/events/event-review-context.mjs';
 import {all,db,get,save,transaction} from '../store.mjs';
 import {createJobRepository} from '../core/background-jobs.mjs';
-import {generateEventReview} from '../domain/events/events.mjs';
-import {commitEventReview} from '../domain/events/event-lifecycle.mjs';
+import {generateEventReview} from '../domain/tasks/events/events.mjs';
+import {commitEventReview} from '../domain/tasks/events/event-lifecycle.mjs';
 export const eventJobs=createJobRepository(db);
 function eligible(event,check){return event?.lifecycleStatus==='ongoing'&&event.status==='open'&&check?.eventId===event.id&&check.status==='pending'&&!!check.dueAt&&(check.reviewedDueAt!==check.dueAt||eventReviewStale(event,check));}
 export function syncEventJob(event){

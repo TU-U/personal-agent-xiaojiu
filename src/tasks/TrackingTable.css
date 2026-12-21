@@ -1,0 +1,8 @@
+/* Shared table surface for execution tasks and important events. */
+.tracking-table-frame{margin-right:5px;border:3px solid #191919;border-radius:14px;background:#fffdf2;box-shadow:5px 5px 0 #191919;overflow:hidden;color:#19313d}
+.tracking-table-scroll{width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#919787 #fffdf2}
+.tracking-table-scroll:focus-visible{outline:2px solid #191919;outline-offset:-4px}
+.tasks-workspace .tracking-table{width:100%;min-width:950px;border-collapse:collapse;table-layout:fixed;font-size:13px;background:#fffdf2;color:#19313d}
+.tracking-table thead{background:#e6ecdf}
+.tracking-table thead th{height:52px;padding:12px 16px;border-bottom:2px solid #191919;text-align:left;font-size:12px;font-weight:700;white-space:nowrap;color:#394f48}
+.tracking-table thead th:first-child{padding-left:24px}

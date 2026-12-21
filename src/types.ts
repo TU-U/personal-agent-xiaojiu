@@ -19,4 +19,4 @@ export type Task = components['schemas']['Task'];
 export type PendingMemoryBatch = components['schemas']['PendingMemoryBatch'];
 export type Bootstrap = components['schemas']['Bootstrap'];
 export type Settings = components['schemas']['Settings'];
-export type Page='workTasks'|'library'|'assistant'|'events'|'artifacts'|'memories'|'settings'|'accounting';
+export type Page='workTasks'|'library'|'calendar'|'assistant'|'artifacts'|'memories'|'settings'|'accounting';

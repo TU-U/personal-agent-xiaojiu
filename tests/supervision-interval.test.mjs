@@ -1,6 +1,6 @@
 import {test,after} from 'node:test';import assert from 'node:assert/strict';import {mkdtemp,rm} from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
 const root=await mkdtemp(path.join(os.tmpdir(),'supervision-interval-'));Object.assign(process.env,{DATA_DIR:root,SEED_DEMO:'false',WORKER_MODE:'true'});
-const {db,save,get}=await import('../server/store.mjs');const {timerAction}=await import('../server/pet/supervision/supervision-timer.mjs');
+const {db,save,get}=await import('../server/store.mjs');const {timerAction}=await import('../server/domain/tasks/execution/supervision-timer.mjs');
 const start=Date.parse('2026-10-07T01:00:00Z'),clock=()=>start+7200000,iso=value=>new Date(value).toISOString();
 function fixture(taskId){const task=taskId?{id:taskId}:save('workTask',{supervisionStatus:'active',status:'supervising'});return save('workRun',{taskId:task.id,status:'open',seconds:0,timerAt:null});}
 const body=(opId,from=start,to=start+1800000)=>({action:'adjust',opId,minutes:(to-from)/60000,reason:'离线阅读',startedAt:iso(from),endedAt:iso(to)});

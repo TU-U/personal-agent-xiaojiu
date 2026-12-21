@@ -4,10 +4,10 @@ test('web event lifecycle preserves checks across confirmation, new schedule, sn
  await page.getByRole('button',{name:'新建要事'}).click();let dialog=page.getByRole('dialog',{name:'新建要事'});
  await dialog.getByLabel('标题',{exact:true}).fill('长期项目检查');await dialog.getByLabel('要事类型').selectOption('long_term');await dialog.getByLabel('等级').selectOption('high');
  await dialog.getByRole('button',{name:'确认并保存要事'}).click();await expect(dialog).toHaveCount(0);
- const card=page.locator('.event-card').filter({hasText:'长期项目检查'});await expect(card).toContainText('未设提醒');await expect(card).toContainText('长期');
+ const card=page.locator('.event-table > tbody').filter({hasText:'长期项目检查'});await card.locator('.event-title-button').click();await expect(card).toContainText('未设提醒');await expect(card).toContainText('长期');
  await card.getByRole('button',{name:'检查历史 / 安排'}).click();dialog=page.getByRole('dialog',{name:'检查历史与安排'});
  await expect(dialog).toContainText('尚无约定检查');await dialog.getByLabel('下一次检查时间').fill('2020-01-01T10:00');await dialog.getByRole('button',{name:'安排下一次检查'}).click();await expect(dialog).toContainText('待确认');await dialog.getByRole('button',{name:'关闭窗口'}).click();
- await card.getByRole('button',{name:/^(立即|重新)复核$/}).click();await expect(card).toContainText('未配置 AI 模型');await card.getByRole('button',{name:'确认提醒'}).click();await expect(card).toContainText('本次检查已确认，事情进行中');
+ await card.getByRole('button',{name:/^(立即|重新)复核$/}).click();await expect(card).toContainText('未配置 AI 模型');await card.getByRole('button',{name:'确认提醒'}).click();await expect(card).toContainText('本次已确认');
  await card.getByRole('button',{name:'检查历史 / 安排'}).click();dialog=page.getByRole('dialog',{name:'检查历史与安排'});await expect(dialog).toContainText('确认于');await dialog.getByLabel('下一次检查时间').fill('2099-01-01T10:00');await dialog.getByRole('button',{name:'安排下一次检查'}).click();await expect(dialog.locator('article')).toHaveCount(2);
  await dialog.getByLabel('稍后检查时间').fill('2099-01-02T10:00');await dialog.getByRole('button',{name:'确认改期'}).click();await expect(dialog).toContainText('历史约定');
  page.once('dialog',d=>d.accept());await dialog.getByRole('button',{name:'结束要事',exact:true}).click();await expect(dialog).toContainText('已结束');await expect(dialog).toContainText('已取消');await expect(dialog.getByRole('button',{name:'安排下一次检查'})).toHaveCount(0);

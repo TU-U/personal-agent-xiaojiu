@@ -2,7 +2,7 @@ import {test,after} from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,rm,mkdir,writeFile,readdir,readFile} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';import {randomUUID} from 'node:crypto';
 const dir=await mkdtemp(join(tmpdir(),'event-save-'));process.env.DATA_DIR=dir;process.env.SEED_DEMO='false';process.env.WORKER_MODE='true';
 const {db,save,get,all,remove}=await import('../server/store.mjs');
-const {saveEventRequest}=await import('../server/domain/events/event-save.mjs');const {copyEventImages}=await import('../server/domain/events/event-images.mjs');
+const {saveEventRequest}=await import('../server/domain/tasks/events/event-save.mjs');const {copyEventImages}=await import('../server/domain/tasks/events/event-images.mjs');
 const uploads=join(dir,'uploads');await mkdir(uploads,{recursive:true});
 const options={prepare:(body,old)=>({...old,...body})};
 after(async()=>{db.close();await rm(dir,{recursive:true,force:true});});

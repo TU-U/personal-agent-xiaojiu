@@ -1,0 +1,6 @@
+ZCOOL KuaiLe Regular (400)
+Designers: Liu Bingke, Yang Kang, Wu Shaojie
+Source: https://raw.githubusercontent.com/google/fonts/main/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf
+Project: https://github.com/googlefonts/zcool-kuaile
+License: SIL Open Font License 1.1 (see OFL.txt)
+Font binary is unmodified.

@@ -1,0 +1,98 @@
+.accounting-page, .accounting-dialog {
+  --accounting-mint: #e7f4ec;
+  --accounting-mint-line: #c9e0d2;
+  --accounting-mint-ink: #2b654c;
+  --line: #c9dcd6;
+}
+.accounting-page > .accounting-heading { flex-direction: row; align-items: center; }
+.accounting-page .accounting-heading h1 {
+  margin: 0;
+  font-size: clamp(25px, 3vw, 38px);
+  font-weight: 680;
+  line-height: 1.2;
+}
+.accounting-page > .accounting-heading .accounting-heading-actions { display: flex; width: auto; }
+.accounting-page .accounting-heading-actions .btn { padding-inline: 16px; }
+
+html[data-theme] .accounting-page :is(.accounting-hero-card, .accounting-budget-card, .accounting-filter-panel, .accounting-chart-card, .accounting-ranking-card, .accounting-ledger),
+html[data-theme][data-theme] .accounting-dialog {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 4px 14px rgb(24 53 38 / 5%);
+}
+html[data-theme][data-theme] .accounting-dialog .modal-header { border-bottom: 1px solid var(--line); }
+html[data-theme][data-theme] .accounting-dialog :is(.account-import-rows article, .account-import-confirm, .accounting-form input, .accounting-form select, .accounting-form textarea, .accounting-type-switch button:not(.active)) { border: 1px solid var(--line); border-radius: 10px; }
+html[data-theme][data-theme] .accounting-dialog .accounting-type-switch button.active { border-width: 1px; border-radius: 10px; }
+html[data-theme][data-theme] :is(.accounting-page, .accounting-dialog) .btn { border-width: 1px; border-radius: 10px; box-shadow: none; }
+html[data-theme][data-theme] :is(.accounting-page, .accounting-dialog) .btn.primary { background: #306a50; border-color: #306a50; color: white; }
+html[data-theme][data-theme] :is(.accounting-page, .accounting-dialog) .btn.primary:hover:not(:disabled) { background: #24553e; border-color: #24553e; }
+html[data-theme][data-theme] :is(.accounting-page, .accounting-dialog) :is(input:not([type=checkbox]), select, textarea) {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: none;
+}
+html[data-theme][data-theme] .accounting-page .accounting-search input { border: 0; background: transparent; outline: 0; }
+html[data-theme][data-theme] .accounting-page .accounting-search:focus-within,
+html[data-theme][data-theme] :is(.accounting-page, .accounting-dialog) :is(select, textarea, input:not([type=checkbox])):focus-visible {
+  border-color: var(--accounting-mint-ink);
+}
+html[data-theme][data-theme] .accounting-page .accounting-search input:focus-visible { box-shadow: none; }
+.accounting-capture {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--accounting-mint-line);
+  border-radius: 16px;
+  background: linear-gradient(115deg, var(--accounting-mint), var(--paper) 80%);
+}
+
+.accounting-capture-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--accounting-mint-ink);
+}
+
+.accounting-capture-copy h2 { margin: 0 0 4px; color: var(--text); font-size: 15px; }
+.accounting-capture-copy p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.accounting-capture-actions, .accounting-suggestion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.accounting-suggestion p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px; }
+.accounting-entry-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.accounting-entry-fields label { flex: 1; min-width: 0; color: var(--muted); font-size: 11px; }
+.accounting-entry-fields input, .accounting-entry-fields select { width: 100%; min-width: 0; font-size: 12px; }
+.accounting-entry-fields small { color: #b44235; font-size: 10px; }
+
+.accounting-upload, .accounting-import-result {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 36%, var(--paper));
+}
+.accounting-upload > p, .accounting-import-result > p { margin: 0 0 10px; }
+.accounting-classifier-note { color: var(--muted); font-size: 12px; white-space: pre-line; }
+.accounting-import-result dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; gap: 12px; }
+.accounting-import-result dt { color: var(--muted); font-size: 11px; }
+.accounting-import-result dd { margin: 4px 0 0; font-size: clamp(12px, 2vw, 18px); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.accounting-import-result ul { margin: 16px 0 0; padding: 0; list-style: none; }
+.accounting-import-result li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, auto); align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.accounting-import-result li small { color: var(--muted); font-size: 10px; }
+.accounting-import-result li strong { text-align: end; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 850px) {
+  .accounting-capture { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .accounting-capture-actions { grid-column: 2; }
+}
+
+@media (max-width: 500px) {
+  .accounting-capture { padding: 13px; }
+  .accounting-capture-icon { width: 40px; height: 40px; }
+  .accounting-capture-actions { grid-column: 1 / -1; }
+  .accounting-capture-actions .btn { flex: 1; min-width: 0; }
+}

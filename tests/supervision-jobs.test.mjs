@@ -1,11 +1,18 @@
 import {spawnSync} from 'node:child_process';
 import {test,after} from 'node:test';import assert from 'node:assert/strict';import {mkdtemp,rm} from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
 const root=await mkdtemp(path.join(os.tmpdir(),'supervision-jobs-'));Object.assign(process.env,{DATA_DIR:root,SEED_DEMO:'false',WORKER_MODE:'true'});
-const {db,save,get,setSetting}=await import('../server/store.mjs');const {supervisionJobs:jobs,reconcileSupervisionJobs:sync,makeSupervisionHandlers,supervisionReminderStatus,retrySupervisionReminder,afterQuiet,nextSupervisionReminder:next}=await import('../server/pet/supervision/supervision-jobs.mjs');const {scheduleRunAction}=await import('../server/pet/supervision/supervision-schedule.mjs');const {createBackgroundQueue}=await import('../server/core/background-jobs.mjs');
+const {db,save,get,setSetting}=await import('../server/store.mjs');const {supervisionJobs:jobs,reconcileSupervisionJobs:sync,makeSupervisionHandlers,supervisionReminderStatus,retrySupervisionReminder,afterQuiet,nextSupervisionReminder:next}=await import('../server/domain/tasks/execution/supervision-jobs.mjs');const {scheduleRunAction}=await import('../server/domain/tasks/execution/supervision-schedule.mjs');const {createBackgroundQueue}=await import('../server/core/background-jobs.mjs');
 const iso=t=>new Date(t).toISOString(),at=Date.parse('2026-09-29T04:00:00Z');
 function fixture(time=at){const task=save('workTask',{status:'running',supervisionStatus:'active'});return save('workRun',{taskId:task.id,status:'open',scheduleVersion:1,scheduledStartAt:iso(time-60000),scheduledDueAt:iso(time-1000),reminders:[]});}
 const jobFor=id=>{const row=db.prepare('SELECT job_id FROM supervision_dispatch WHERE run_id=?').get(id);return row?.job_id?jobs.get(row.job_id):null;};
 const wait=async fn=>{for(let i=0;i<160;i++){if(await fn())return;await new Promise(r=>setTimeout(r,50));}throw Error('queue wait timed out');};
+test('finished execution keeps its acceptance prompt without another start or due notification',()=>{
+ const run=fixture(),task=get(run.taskId,'workTask'),quiet={quietStart:0,quietEnd:0};
+ const finished={...run,status:'review',finishedAt:iso(at)};
+ assert.equal(next(finished,task,at,quiet),null);
+ const delayed={...finished,snoozedUntil:iso(at+3600000)};assert.equal(next(delayed,task,at,quiet).kind,'snooze');
+ assert.equal(next({...finished,finishedAt:null},task,at,quiet).kind,'due');
+});
 test('quiet hours delay delivery; missed start collapses to due; daily follow-ups capped at two',()=>{
  const quiet={quietStart:22,quietEnd:8},task={status:'running',supervisionStatus:'active'};
  assert.equal(afterQuiet(Date.parse('2026-09-29T23:00:00+08:00'),quiet),Date.parse('2026-09-30T08:00:00+08:00'));
@@ -19,7 +26,7 @@ test('reschedule cancels old job and late commit; pause and resume produce a fre
  // Real repository uses wall clock for leases, independent of the planner fixture clock.
  assert.ok(jobs.claim(old.id,'old-token',60000));
  scheduleRunAction(run.id,{action:'snooze',opId:'queued-snooze',scheduleVersion:1,until:iso(at+86400000)},{clock:()=>at});assert.equal(jobs.get(old.id).state,'cancelled');assert.deepEqual(await handlers['supervision-reminder'].run(old),{stale:true});assert.equal(jobs.finish(old.id,'old-token',{},()=>assert.fail()),false);assert.equal(get(run.id,'workRun').reminders.length,0);
- const postponed=jobFor(run.id);const child=spawnSync(process.execPath,['--input-type=module','-e',"const {reconcileSupervisionJobs}=await import('./server/pet/supervision/supervision-jobs.mjs');reconcileSupervisionJobs();"],{env:process.env,encoding:'utf8',timeout:15000});assert.equal(child.status,0,child.stderr);assert.equal(jobFor(run.id).id,postponed.id);
+ const postponed=jobFor(run.id);const child=spawnSync(process.execPath,['--input-type=module','-e',"const {reconcileSupervisionJobs}=await import('./server/domain/tasks/execution/supervision-jobs.mjs');reconcileSupervisionJobs();"],{env:process.env,encoding:'utf8',timeout:15000});assert.equal(child.status,0,child.stderr);assert.equal(jobFor(run.id).id,postponed.id);
 
  const task=get(run.taskId,'workTask');save('workTask',{...task,supervisionStatus:'paused'},task.revision);sync({clock:()=>at});assert.equal(jobFor(run.id),null);
  const paused=get(task.id,'workTask');save('workTask',{...paused,supervisionStatus:'active'},paused.revision);sync({clock:()=>at});assert.equal(jobFor(run.id).state,'pending');assert.notEqual(jobFor(run.id).id,old.id);

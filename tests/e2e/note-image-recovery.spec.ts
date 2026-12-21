@@ -6,7 +6,7 @@ test('multiple images survive a partial upload failure and cut-paste preserves s
  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{write:async()=>{throw Error('test unavailable');},read:async()=>{throw Error('test unavailable');}}}));
  await page.route('**/api/v1/notes/*/images',route=>++uploads===1?route.fulfill({status:503,json:{error:'第二张图片暂时上传失败'}}):route.continue());
  await page.goto('/');await page.getByRole('button',{name:'进入演示空间'}).click();await expect(page.locator('.app-shell')).toBeVisible();
- await page.locator('.capture-prompt').click();await page.getByLabel('记录标题').fill(title);await page.getByLabel('记录内容').fill('失败后保留这段说明。');
+ await page.locator('.records-new-note').click();await page.getByLabel('记录标题').fill(title);await page.getByLabel('记录内容').fill('失败后保留这段说明。');
  await page.getByLabel('选择记录图片').setInputFiles([{name:'第一张.png',mimeType:'image/png',buffer:bytes},{name:'第二张.png',mimeType:'image/png',buffer:bytes}]);
  await page.getByRole('button',{name:'保存记录',exact:true}).click();
  await expect(page.getByRole('alert')).toContainText('第二张图片暂时上传失败');

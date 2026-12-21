@@ -2,7 +2,7 @@ import {test,after} from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';
 const root=await mkdtemp(path.join(os.tmpdir(),'event-lifecycle-'));Object.assign(process.env,{DATA_DIR:root,SEED_DEMO:'false',WORKER_MODE:'true'});
 const {db,get,save,all}=await import('../server/store.mjs');
-const {editEventLifecycle:edit,initializeEventLifecycle:create,migrateEventLifecycle:migrate,eventChecks,scheduleEventCheck:schedule,snoozeEventCheck:snooze,confirmEventCheck:confirm,endEvent:end,commitEventReview:review}=await import('../server/domain/events/event-lifecycle.mjs');
+const {editEventLifecycle:edit,initializeEventLifecycle:create,migrateEventLifecycle:migrate,eventChecks,scheduleEventCheck:schedule,snoozeEventCheck:snooze,confirmEventCheck:confirm,endEvent:end,commitEventReview:review}=await import('../server/domain/tasks/events/event-lifecycle.mjs');
 const past='2020-01-01T00:00:00.000Z',future='2099-01-01T00:00:00.000Z';
 test('migration preserves old confirmation, attachments and IDs without inferring duration or end state',()=>{
  const legacy=save('event',{title:'历史经历',status:'confirmed',priority:'high',dueAt:past,confirmedAt:past,images:[{key:'keep'}],sourceNoteId:'source',reviewText:'历史建议',reviewedDueAt:past});

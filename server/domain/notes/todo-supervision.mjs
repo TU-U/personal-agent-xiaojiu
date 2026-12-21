@@ -1,9 +1,9 @@
 import {z} from 'zod';
 import {all,db,get,save,transaction} from '../../store.mjs';
 import {calendarDay} from './todo-days.mjs';
-import {conditionsSchema} from '../../pet/supervision/supervision-conditions.mjs';
-import {initializeSupervisionRun,recordSupervisionCalendar} from '../../pet/supervision/supervision-runs.mjs';
-import {syncSupervisionRun} from '../../pet/supervision/supervision-jobs.mjs';
+import {conditionsSchema} from '../tasks/execution/supervision-conditions.mjs';
+import {initializeSupervisionRun,recordSupervisionCalendar} from '../tasks/execution/supervision-runs.mjs';
+import {syncSupervisionRun} from '../tasks/execution/supervision-jobs.mjs';
 import {validate} from '../../core/validation.mjs';
 import {payloadHash} from '../../core/device-auth.mjs';
 const fail=(message,status=409)=>Object.assign(new Error(message),{status});

@@ -2,7 +2,7 @@ import {test,after} from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';
 const root=await mkdtemp(path.join(os.tmpdir(),'event-jobs-'));Object.assign(process.env,{DATA_DIR:root,SEED_DEMO:'false',WORKER_MODE:'true'});
 const {db,get}=await import('../server/store.mjs');
-const {initializeEventLifecycle:create,snoozeEventCheck:snooze,endEvent:end}=await import('../server/domain/events/event-lifecycle.mjs');
+const {initializeEventLifecycle:create,snoozeEventCheck:snooze,endEvent:end}=await import('../server/domain/tasks/events/event-lifecycle.mjs');
 const {eventJobs,makeEventHandlers,reconcileEventJobs,requestEventReview}=await import('../server/jobs/event-jobs.mjs');
 const {createBackgroundQueue}=await import('../server/core/background-jobs.mjs');
 const {spawnSync}=await import('node:child_process');

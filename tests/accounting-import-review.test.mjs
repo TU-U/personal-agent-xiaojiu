@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 const dir=await mkdtemp(join(tmpdir(),'accounting-review-'));process.env.DATA_DIR=dir;process.env.SEED_DEMO='false';process.env.WORKER_MODE='true';
 const {db,all,get,save}=await import('../server/store.mjs');
 const {createAccountingImport}=await import('../server/domain/accounting/accounting-imports.mjs');
-const {previewAccountingReview,commitAccountingReview}=await import('../server/domain/accounting/accounting-import-review.mjs');
+const {previewAccountingReview,commitAccountingReview,autoBookAccountingImport}=await import('../server/domain/accounting/accounting-import-review.mjs');
 after(async()=>{db.close();await rm(dir,{recursive:true,force:true});});
 async function batch(patches=[{},{}]){
  const identity=randomUUID(),rows=patches.map((patch,i)=>({rowId:'row-'+(i+1),rowNumber:i+2,values:{merchant:identity},rawCells:['original '+i],formulas:[],draft:{type:'expense',amountCents:100,date:'2026-10-08',category:'',source:'wechat',sourceRef:'',note:identity},status:'recognized',issues:[],reason:'',duplicateCandidates:[],decision:'pending',...patch}));
@@ -69,4 +69,65 @@ test('an explicit correction can override a mistaken exclusion while preserving 
  const r=preview(b,[{...include(b,0,{category:'花呗',note:'核对原件为花呗还款'}),acceptWarnings:true,exclusionOverride:'原件明确为还款，修正识别'}]);
  const result=commitAccountingReview(b.id,commitBody(r));assert.equal(result.imported,1);
  const row=get(b.id,'accountingImport').rows[0];assert.equal(row.decisionReason,'原件明确为还款，修正识别');assert.equal(row.reason,'误识别为花呗消费');assert.deepEqual(row.rawCells,b.rows[0].rawCells);assert.equal(row.status,'excluded');assert.equal(row.decision,'include');
+});
+
+test('one-click accounting classifies beyond the first page and only records eligible, nonduplicate rows once',async()=>{
+ const identity=randomUUID();
+ const draft=i=>({type:'expense',amountCents:3550,date:'2026-10-08',category:'',source:'wechat',sourceRef:identity+'-'+i,note:'食堂午餐'});
+ const normal=Array.from({length:12},(_,i)=>({values:{merchant:identity+'-'+i},draft:draft(i)}));
+ const b=await batch([...normal,{...normal[0]},{draft:draft(13),values:{merchant:''},status:'needs_review',issues:['金额有误']},{draft:draft(14),status:'excluded'}]);
+ const body={opId:randomUUID(),revision:b.revision};
+ let calls=0;
+ const dependencies={providerAvailable:()=>true,complete:async(_system,prompt)=>{
+  calls++;
+  return JSON.stringify([...prompt.matchAll(/^([0-9]+): /gm)].slice(1).map(([,index])=>({index:Number(index),category:'美食'})));
+ }};
+ const [result,replay]=await Promise.all([autoBookAccountingImport(b.id,body,dependencies),autoBookAccountingImport(b.id,body,dependencies)]);
+ assert.deepEqual(replay,result);assert.equal(calls,1);assert.equal(result.imported,10);assert.equal(result.remainingRows,5);
+ assert.deepEqual(await autoBookAccountingImport(b.id,body,dependencies),result);
+ const saved=get(b.id,'accountingImport'),pending=saved.rows.filter(row=>row.decision==='pending').map(row=>row.rowId);
+ assert.deepEqual(pending,['row-1','row-2','row-13','row-14','row-15']);
+ assert.equal(saved.rows[11].decisionReason,'AI 一键记账');
+ for(const id of result.transactionIds){const tx=get(id,'transaction');assert.equal(tx.category,'美食');assert.equal(tx.amountCents,3550);assert.equal(tx.originalSha256,b.original.sha256);}
+});
+
+test('one-click accounting rechecks duplicates after classification and accepts a complete OCR draft',async()=>{
+ const b=await batch([{}]),body={opId:randomUUID(),revision:b.revision};
+ const result=await autoBookAccountingImport(b.id,body,{providerAvailable:()=>true,complete:async()=>{
+  save('transaction',{...b.rows[0].draft,merchant:b.rows[0].values.merchant,category:'美食'});
+  return '[{"index":0,"category":"美食"}]';
+ }});
+ assert.equal(result.imported,0);assert.equal(result.remainingRows,1);
+ const pixel=Buffer.from([137,80,78,71,13,10,26,10]);
+ const {parseAccountingScreenshot}=await import('../server/domain/accounting/accounting-ocr.mjs');
+ const image=await createAccountingImport({originalname:'receipt.png',buffer:pixel},{opId:randomUUID()},{parse:(bytes,original)=>parseAccountingScreenshot(bytes,original.mime,{
+  providerAvailable:()=>true,complete:async()=>JSON.stringify({type:'expense',amount:'35.50',date:'2026-10-08',category:'美食',note:'食堂午餐',merchant:'截图示例',sourceRef:'receipt-'+b.id,channel:'ocr',kind:'ordinary',status:'success'}),
+ })});
+ const captured=await autoBookAccountingImport(image.id,{opId:randomUUID(),revision:image.revision},{providerAvailable:()=>false});
+ assert.equal(captured.imported,1);assert.equal(captured.remainingRows,0);
+ assert.equal(get(captured.transactionIds[0],'transaction').category,'美食');
+});
+
+test('one-click classification calculates the posted amounts and leaves uncertain rows pending',async()=>{
+ const {createAccountingClassifier}=await import('../server/domain/accounting/accounting-jev.mjs');
+ const classifier=createAccountingClassifier({env:{TYPESAFE_API_KEY:'fixture-key'},request:async()=>Response.json({answers:{
+  row_1:{type:'choice',choice:'category_0',confidence:1,probabilities:{category_0:1}},
+  row_2:{type:'choice',choice:'category_0',confidence:1,probabilities:{category_0:1}},
+  row_3:{type:'choice',choice:'unclear',confidence:1,probabilities:{unclear:1}},
+ }})});
+ const b=await batch([
+  {draft:{type:'expense',amountCents:1250,date:'2026-10-08',category:'',source:'wechat',sourceRef:'',note:'午餐'}},
+  {draft:{type:'income',amountCents:2880,date:'2026-10-08',category:'',source:'wechat',sourceRef:'',note:'工资'}},
+  {draft:{type:'expense',amountCents:3550,date:'2026-10-08',category:'',source:'wechat',sourceRef:'',note:'未知'}},
+ ]);
+ const body={opId:randomUUID(),revision:b.revision};
+ const result=await autoBookAccountingImport(b.id,body,{classifier});
+ assert.deepEqual(result.summary,{income:'2880',expense:'1250',net:'1630',categories:[
+  {type:'expense',category:'美食',amountCents:'1250',count:1},
+  {type:'income',category:'工资',amountCents:'2880',count:1},
+ ]});
+ assert.equal(result.imported,2);assert.equal(result.remainingRows,1);
+ assert.match(result.classificationNotice,/手动核对/);
+ assert.deepEqual(await autoBookAccountingImport(b.id,body,{classifier}),result);
+ assert.equal(get(b.id,'accountingImport').rows[2].decision,'pending');
 });

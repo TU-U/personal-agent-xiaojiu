@@ -1,5 +1,4 @@
 import {markNoteMemoriesChanged} from '../domain/memory/memory-source.mjs';
-import {enqueueClassification} from '../domain/notes/classification.mjs';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -36,7 +35,7 @@ export const fileHandlers={'parse-file':{
  commit(job,result){
   const {note}=currentSource(job);
   const notice=result.truncated?'正文超过100,000字，当前展示前100,000字；完整原件已保留。':result.content.trim()?'原件解析完成。':'原件已保存，但未提取到正文；扫描件可先补充文字。';
-  const updated=save('note',{...note,content:result.content,status:result.content.trim()?'ready':'needs_text',notice,summary:result.content.trim().slice(0,160)||notice,summaryMode:'rule',parse:{state:'completed',sourceRevision:job.revision,originalLength:result.originalLength,truncated:result.truncated}},note.revision);enqueueClassification(updated);if(updated.content!==note.content)markNoteMemoriesChanged(note.id);
+  const updated=save('note',{...note,content:result.content,status:result.content.trim()?'ready':'needs_text',notice,summary:result.content.trim().slice(0,160)||notice,summaryMode:'rule',parse:{state:'completed',sourceRevision:job.revision,originalLength:result.originalLength,truncated:result.truncated}},note.revision);if(updated.content!==note.content)markNoteMemoriesChanged(note.id);
  }
 }};
 export function installFileJobs(app){

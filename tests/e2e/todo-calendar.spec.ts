@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test';
+
+test('todo dates open an inline-header calendar with month navigation and keyboard selection',async({page})=>{
+ await page.clock.install({time:new Date('2026-10-10T04:00:00Z')});
+ await page.goto('/');await page.getByRole('button',{name:'进入演示空间'}).click();
+ const heading=page.locator('.todo-heading'),trigger=page.getByRole('button',{name:/^查看日期(?:，|$)/});
+ await expect(heading.getByRole('heading',{name:'今日待办'})).toBeVisible();
+ const boxes=await Promise.all([heading.getByRole('heading').boundingBox(),trigger.boundingBox(),heading.locator('.todo-count').boundingBox()]);
+ expect(boxes.every(Boolean)).toBe(true);
+ const [title,date,count]=boxes!;
+ expect(date!.x).toBeGreaterThan(title!.x+title!.width);expect(count!.x).toBeGreaterThan(date!.x+date!.width);
+ expect(Math.abs(date!.y+date!.height/2-count!.y-count!.height/2)).toBeLessThan(3);
+ await trigger.click();const calendar=page.getByRole('dialog',{name:'选择待办日期'});
+ await expect(calendar.getByRole('grid')).toHaveAttribute('data-month','2026-10');
+ await expect(calendar.locator('[data-day="2026-10-10"]')).toBeFocused();
+ await expect(calendar.locator('[data-day]')).toHaveCount(42);
+ await expect(calendar).not.toContainText(/农历|阴历|初一|寒露/);
+ await calendar.getByRole('button',{name:'上个月'}).click();await expect(calendar.getByRole('grid')).toHaveAttribute('data-month','2026-09');
+ await calendar.locator('[data-day="2026-09-30"]').focus();await page.keyboard.press('ArrowRight');
+ await expect(calendar.getByRole('grid')).toHaveAttribute('data-month','2026-10');await expect(calendar.locator('[data-day="2026-10-01"]')).toBeFocused();
+ await page.keyboard.press('Enter');await expect(calendar).toHaveCount(0);
+ await expect(heading.getByRole('heading',{name:'历史待办'})).toBeVisible();
+ await expect(trigger).toHaveText('10月1日');
+ await expect(trigger).toHaveAccessibleName('查看日期，10月1日');
+ await expect(trigger).toHaveAttribute('aria-description','2026年10月1日');await expect(trigger).toBeFocused();
+ await trigger.click();await calendar.getByRole('button',{name:'返回今天'}).click();await expect(heading).toContainText('今日待办');
+ await trigger.click();await page.keyboard.press('Escape');await expect(calendar).toHaveCount(0);await expect(trigger).toBeFocused();
+ await trigger.click();await page.getByRole('heading',{name:'今日待办'}).click();await expect(calendar).toHaveCount(0);
+ await trigger.click();const rect=await calendar.boundingBox(),viewport=page.viewportSize()!;
+ expect(rect!.x).toBeGreaterThanOrEqual(0);expect(rect!.x+rect!.width).toBeLessThanOrEqual(viewport.width);expect(rect!.y+rect!.height).toBeLessThanOrEqual(viewport.height);
+ await page.screenshot({path:test.info().outputPath('todo-calendar.png')});
+});

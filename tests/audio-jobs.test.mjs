@@ -17,5 +17,6 @@ test('audio commits preserve originals, reject changed sources and expose partia
   const beforeEdit=get(note.id,'note');preserveTranscriptVersion(beforeEdit);const edited=save('note',{...beforeEdit,transcript:{...beforeEdit.transcript,transcriptRevision:2,edited:true,segments:[{...beforeEdit.transcript.segments[0],text:'人工纠正后的文字'}]}},beforeEdit.revision);
   const third=enqueueAudio(edited);fileJobs.claim(third.id,'third',60000);assert.equal(fileJobs.finish(third.id,'third',result,audioHandlers['transcribe-audio'].commit),true);
   const archived=get(note.id+':transcript:2','audioTranscriptVersion');assert.equal(archived.transcript.segments[0].text,'人工纠正后的文字');assert.equal(archived.original.segments[0].text,'转写文字');assert.equal(get(note.id,'note').transcript.transcriptRevision,3);assert.equal(get(note.id+':transcript:1','audioTranscriptVersion').transcript.transcriptRevision,1);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM background_jobs WHERE kind='classify-note'").get().n,0);
  }finally{db.close();await rm(dir,{recursive:true,force:true});}
 });

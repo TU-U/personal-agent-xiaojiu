@@ -1,17 +1,33 @@
 import {test,expect} from '@playwright/test';
-import {createServer} from 'node:http';
-test('automatic classification runs through worker and late results cannot replace a manual choice',async({page})=>{
- let release:()=>void=()=>{},waiting=false;
- const model=createServer(async(req,res)=>{let text='';for await(const chunk of req)text+=chunk;const payload=JSON.parse(text);if(payload.messages[1].content.includes('迟到分类验收')){waiting=true;await new Promise<void>(resolve=>release=resolve);}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({categoryId:'category-life',reason:'生活日常记录'})},finish_reason:'stop'}]}));});await new Promise<void>(r=>model.listen(0,'127.0.0.1',r));
- try{
-  await page.goto('/');await page.getByRole('button',{name:'进入演示空间'}).click();await expect(page.locator('.app-shell')).toBeVisible();const address=model.address();if(!address||typeof address==='string')throw new Error('No model port');
-  await page.request.patch('/api/v1/settings',{data:{provider:{baseUrl:`http://127.0.0.1:${address.port}`,model:'fixture-classifier'}}});
-  const first=await (await page.request.post('/api/v1/notes',{data:{title:'自动分类验收',content:'今天去公园散步。'}})).json();
-  await expect.poll(async()=>{const r=await page.request.get(`/api/v1/notes/${first.id}/classification`);return (await r.json()).note.categoryId;}).toBe('category-life');
-  const second=await (await page.request.post('/api/v1/notes',{data:{title:'迟到分类验收',content:'这一条需要人工调整。'}})).json();await expect.poll(()=>waiting).toBe(true);
-  await page.reload();await page.locator('.note-card').filter({has:page.getByRole('heading',{name:'迟到分类验收',exact:true})}).locator('.note-card-body').click();const panel=page.getByLabel('记录分类状态');await panel.getByLabel('调整记录类别',{exact:true}).selectOption('category-work');await panel.getByRole('button',{name:'保存分类调整'}).click();await expect(panel).toContainText('个人工作 · 人工选择');release();
-  await expect.poll(async()=>{const r=await page.request.get(`/api/v1/notes/${second.id}/classification`);return (await r.json()).job.state;}).toBe('failed');
-  const current=await (await page.request.get(`/api/v1/notes/${second.id}/classification`)).json();expect(current.note.categoryId).toBe('category-work');expect(current.note.classification.state).toBe('manual');
-  const feedback=await (await page.request.get('/api/v1/classification-corrections')).json();expect(feedback.items.filter((r:{sourceId:string})=>r.sourceId===second.id)).toHaveLength(1);
- }finally{release();await new Promise<void>(r=>model.close(()=>r()));}
+
+test('records remain unclassified until manually selected and automatic classification is retired',async({page})=>{
+ await page.goto('/#library');await page.getByRole('button',{name:'进入演示空间'}).click();
+ await page.getByRole('button',{name:/记一条/}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByLabel('记录标题').fill('手动分类验收');
+ await dialog.getByLabel('记录内容').fill('今天读了新书，先保存原文。');
+ await expect(dialog.locator('.editor-footer').getByRole('button',{name:'记录类别：暂不分类',exact:true})).toBeVisible();
+ await expect(dialog.locator('.editor-scroll-area .record-category-picker')).toHaveCount(0);
+ await dialog.getByRole('button',{name:'保存记录'}).click();
+ await expect(dialog.getByRole('button',{name:'记录类别：待分类',exact:true})).toBeVisible();
+ await expect(dialog.getByText(/自动分类|自动归类/)).toHaveCount(0);
+ const data=await (await page.request.get('/api/v1/bootstrap')).json();
+ const note=data.notes.find((n:{title:string})=>n.title==='手动分类验收');
+ expect(note.categoryId).toBeUndefined();
+ const removed=await page.request.post(`/api/v1/notes/${note.id}/classification`,{data:{revision:note.revision}});
+ expect(removed.status()).toBe(410);
+ expect((await removed.json()).error).toContain('已移除');
+ await dialog.getByRole('button',{name:'记录类别：待分类',exact:true}).click();
+ await dialog.getByRole('option',{name:'读书笔记',exact:true}).click();
+ await expect(dialog.getByRole('button',{name:'记录类别：读书笔记',exact:true})).toBeVisible();
+ await dialog.getByRole('button',{name:'编辑',exact:true}).click();
+ await dialog.getByLabel('记录内容').fill('今天读了新书，补充一行原文。');
+ await dialog.getByRole('button',{name:'保存记录'}).click();
+ await expect(dialog.getByRole('button',{name:'记录类别：读书笔记',exact:true})).toBeVisible();
+ const current=await (await page.request.get(`/api/v1/notes/${note.id}/classification`)).json();
+ expect(current.job).toBeNull();expect(current.note.categoryId).toBe('category-reading');
+ expect(current.note.content).toBe('今天读了新书，补充一行原文。');
+ const imported=await page.request.post('/api/v1/import',{multipart:{file:{name:'未分类原件.txt',mimeType:'text/plain',buffer:Buffer.from('原件导入不自动分类')}}});
+ expect(imported.ok()).toBe(true);
+ const importedNote=await imported.json();expect(importedNote.categoryId).toBeUndefined();
 });

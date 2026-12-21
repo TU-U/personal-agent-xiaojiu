@@ -1,4 +1,6 @@
+import {ArrowUpRight} from 'lucide-react';
 import {navigateDesktop} from './desktop';
+import {pageHash} from './tasks/navigation';
 import {contractGet} from './api';
 import type {components} from '../contracts/generated/types';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -34,7 +36,7 @@ export function openPetSource(item:PetSourceTarget){
  if(item.sourceKind==='conversation'){
   sessionStorage.setItem('memoryDiscussion',JSON.stringify({id:item.sourceId}));location.hash='assistant';window.dispatchEvent(new Event('memory-discussion'));
  }else{
-  sessionStorage.setItem('petReminderTarget',JSON.stringify(item));location.hash=item.actionTarget.page;window.dispatchEvent(new Event('pet-reminder-target'));
+  sessionStorage.setItem('petReminderTarget',JSON.stringify(item));location.hash=pageHash(item.actionTarget.page);window.dispatchEvent(new Event('pet-reminder-target'));
  }
 }
 export const openPetReminder=openPetSource;
@@ -47,7 +49,7 @@ export default function PetReminderTable({state,onOpen}:{state:ReturnType<typeof
   <div className="pet-reminder-list">{state.data?.items.map(item=><article key={item.id} data-pet-reminder-id={item.id}>
    <strong>{item.title}</strong><p>小九：{item.message}</p>
    {item.dueAt&&<small>约定时间：{new Date(item.dueAt).toLocaleString('zh-CN')}</small>}
-   <button type="button" className="btn secondary" disabled={!!state.error} onClick={()=>onOpen(item)}>查看：{item.title}</button>
+   <button type="button" className="btn secondary" aria-label={`查看：${item.title}`} disabled={!!state.error} onClick={()=>onOpen(item)}>查看详情<ArrowUpRight size={15} aria-hidden="true"/></button>
   </article>)}</div>
  </section>;
 }

@@ -10,7 +10,7 @@ test('a due high-priority event appears on the home page and waits for explicit 
  await dialog.getByLabel('等级').selectOption('high');
  await dialog.getByLabel('约定检查时间').fill('2020-01-01T10:00');
  await dialog.getByRole('button',{name:'确认并保存要事'}).click();
- const card=page.locator('.event-card').filter({hasText:title});
+ const card=page.locator('.event-table > tbody').filter({hasText:title});await card.locator('.event-title-button').click();
  await expect(card).toContainText('待你确认');
  await card.getByRole('button',{name:/^(立即|重新)复核$/}).click();
  await expect(card).toContainText('未配置 AI 模型');
@@ -51,7 +51,7 @@ test('related events show complete titles beside usable checkboxes on desktop an
  await expect(checkbox).toBeChecked();
  await dialog.getByLabel('标题',{exact:true}).fill(newTitle);
  await dialog.getByRole('button',{name:'确认并保存要事'}).click();
- await expect(page.locator('.event-card').filter({hasText:newTitle})).toContainText(relatedTitle);
+ const relatedRow=page.locator('.event-table > tbody').filter({hasText:newTitle});await relatedRow.locator('.event-title-button').click();await expect(relatedRow).toContainText(relatedTitle);
 });
 
 test('AI editing an image event saves its draft without a hidden self-reference',async({page})=>{
@@ -76,7 +76,7 @@ test('AI editing an image event saves its draft without a hidden self-reference'
   await expect(dialog).toContainText('不能关联自身');await expect(dialog).toContainText('重复建议');await expect(dialog).toContainText('不在本次候选范围');
   await expect(dialog.locator('.event-related-option').filter({hasText:'保留的有效关联'}).getByRole('checkbox')).toBeChecked();
   await dialog.getByRole('button',{name:'确认并保存要事'}).click();await expect(dialog).toHaveCount(0);
-  const card=page.locator('#event-'+eventId);await expect(card).toContainText('图片辅助编辑可保存');await expect(card).toContainText('保留的有效关联');await expect(card.locator('.event-images img')).toHaveCount(1);
+  const card=page.locator('.event-table > tbody').filter({has:page.locator('#event-'+eventId)});await card.locator('.event-title-button').click();await expect(card).toContainText('图片辅助编辑可保存');await expect(card).toContainText('保留的有效关联');await expect(card.locator('.event-images img')).toHaveCount(1);
   const boot=await (await page.request.get('/api/v1/bootstrap')).json();const saved=boot.events.find((item:{id:string})=>item.id===eventId);expect(saved.relatedEventIds).toEqual([relatedId]);expect(saved.images).toEqual(event.images);
   const latestNotes=boot.notes.find((item:{id:string})=>item.id===note.id);const deleted=await page.request.delete('/api/v1/notes/'+note.id,{data:{revision:latestNotes.revision}});expect(deleted.ok()).toBe(true);const photo=await page.request.get('/api/v1/events/'+eventId+'/image/'+saved.images[0].id);expect(photo.ok()).toBe(true);expect(await photo.body()).toEqual(await readFile('tests/fixtures/sample.png'));
   const editedAfterDelete=await page.request.patch('/api/v1/events/'+eventId,{data:{revision:saved.revision,title:'来源删除后仍可编辑'}});expect(editedAfterDelete.ok()).toBe(true);expect((await editedAfterDelete.json()).images).toEqual(saved.images);

@@ -1,0 +1,2 @@
+启动拾光.cmd text eol=crlf
+scripts/start.sh text eol=lf

@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';import path from 'node:path';
 const root=await mkdtemp(path.join(os.tmpdir(),'supervision-feedback-'));Object.assign(process.env,{DATA_DIR:root,SEED_DEMO:'false',WORKER_MODE:'true'});
 const {db,save,setSetting}=await import('../server/store.mjs');
-const {supervisionFeedback}=await import('../server/pet/supervision/supervision-feedback.mjs');
+const {supervisionFeedback}=await import('../server/domain/tasks/execution/supervision-feedback.mjs');
 const {petReminders}=await import('../server/pet/pet-reminders.mjs');
 const task={id:'daily-task',title:'每日阅读',repeat:'daily',status:'supervising',supervisionStatus:'active'};
 const due=day=>`${day}T20:00:00+08:00`;

@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 const dir=await mkdtemp(join(tmpdir(),'research-candidates-'));process.env.DATA_DIR=dir;process.env.SEED_DEMO='false';process.env.WORKER_MODE='true';
 const {db,save,get,all,remove}=await import('../server/store.mjs');
 const {createResearchTask,researchTaskAction,researchTaskView,researchBudget}=await import('../server/agent/research/research-tasks.mjs');
-const {ensureRuns}=await import('../server/pet/supervision/work-tasks.mjs');
+const {ensureRuns}=await import('../server/domain/tasks/execution/work-tasks.mjs');
 function fixture(){
  const initial=createResearchTask({executionMode:'research',opId:randomUUID(),researchBrief:{topic:'学习事务',type:'learning',questions:['怎样练习？'],expectedOutput:'练习建议'}});
  const artifact=save('artifact',{taskId:initial.id,body:'报告正文',mode:'model',actionCandidates:[{title:'练习回滚',description:'在测试库练习并记录结果',kind:'action'},{title:'检查计划',description:'核对学习目标',kind:'event'}]});

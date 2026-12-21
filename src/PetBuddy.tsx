@@ -1,7 +1,7 @@
 import {desktop,navigateDesktop} from './desktop';
 import {contractPost} from './api';
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type FocusEvent } from 'react';
-import { Circle, Bell, FileText, Heart, MessageCircle, Moon, Send, Sparkles, X } from 'lucide-react';
+import { Bell, FileText, MessageCircle, Moon, Send, Sparkles, X } from 'lucide-react';
 
 import {useSharedPetReminders} from './PetReminderContext';
 import PetReminderTable,{openPetReminder} from './PetReminderTable';
@@ -288,10 +288,6 @@ export default function PetBuddy() {
           <button className="pet-panel-close" type="button" aria-label="收起小九面板" onClick={dismiss}><X size={16}/></button>
         </header>
         <PetReminderTable state={reminders} onOpen={item=>{openPetReminder(item);dismiss();}}/>
-        <div className="pet-personality">
-          <p>{businessFeedback||reply}</p>
-          <div className="pet-traits"><span><Moon size={12}/>喜欢暗一点</span><span><Circle size={12}/>圆圆的玩具</span><span><Heart size={12}/>温柔贴贴</span></div>
-        </div>
         <div className="pet-actions" role="group" aria-label="和小九互动">
           <button type="button" onClick={openChat} aria-expanded={chatOpen}><MessageCircle size={17}/><span>交流</span></button>
           <button type="button" onClick={()=>{if(!navigateDesktop({page:'artifacts'}))location.hash='artifacts';setPetMood('PET');setReply('一起看看你的成果吧 ✨');setShowSpeech(true);keepHerAwake();}}><FileText size={17}/><span>汇报</span></button>

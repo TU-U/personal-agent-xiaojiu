@@ -1,31 +1,47 @@
+import {openNoteMore} from './note-detail-tools';
 import {test,expect} from '@playwright/test';
-async function login(page){await page.goto('/');await page.getByRole('button',{name:'进入演示空间'}).click();await expect(page.getByRole('heading',{name:/把此刻/})).toBeVisible();}
+import {selectTodoDay,returnToToday} from './todo-calendar';
+async function login(page){await page.goto('/');await page.getByRole('button',{name:'进入演示空间'}).click();await expect(page.locator('.todo-panel')).toBeVisible();}
 async function go(page,hash){await page.goto('/#'+hash);await expect(page.locator('.app-shell')).toBeVisible();}
 const unique=()=>Date.now()+'-'+Math.random().toString(36).slice(2,7);
 test.beforeEach(async({page})=>{await login(page);});
+test('only the brutalist web theme remains and uses the illustrated striped palette',async({page})=>{
+ await go(page,'settings');
+ const themeGroup=page.getByRole('radiogroup',{name:'界面主题'});
+ await expect(themeGroup.getByRole('radio')).toHaveCount(1);
+ await expect(themeGroup.getByRole('radio',{name:/新粗野主义/})).toHaveAttribute('aria-checked','true');
+ const style=await page.evaluate(()=>({theme:document.documentElement.dataset.theme,background:getComputedStyle(document.body).backgroundImage}));
+ expect(style.theme).toBe('brutalist');expect(style.background).toContain('repeating-linear-gradient(90deg');
+});
+test('library removes record category controls while keeping record type filters',async({page})=>{
+ await expect(page.getByLabel('筛选记录类别')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'整理记录分类'})).toHaveCount(0);
+ await page.getByText('筛选与显示',{exact:true}).click();
+ await expect(page.getByLabel('记录类型',{exact:true})).toBeVisible();
+});
 test('capture, persistence, editing, search, tags and deletion',async({page})=>{
  const id=unique(),title='测试记录 '+id;
- await page.locator('.capture-prompt').click();await page.getByLabel('记录标题').fill(title);await page.getByLabel('记录内容').fill('今天完成星河接口验收。下一步测试手机同步。');await page.getByLabel('旧项目标签').fill('自动化项目');await page.getByLabel('标签',{exact:true}).fill('验收，工作');await page.getByRole('button',{name:'保存记录',exact:true}).click();await expect(page.getByRole('dialog').getByRole('heading',{name:title,exact:true})).toBeVisible();await page.getByLabel('关闭窗口').click();
- await page.reload();await page.getByLabel('搜索记录').fill(id);await expect(page.locator('.note-card')).toHaveCount(1);await page.locator('.note-card-body').click();await page.getByRole('button',{name:'编辑',exact:true}).click();await page.getByLabel('记录内容').fill('完成接口验收，并完成手机同步测试。');await page.getByRole('button',{name:'保存记录',exact:true}).click();await expect(page.locator('.note-detail .markdown')).toContainText('完成手机同步测试');await page.getByLabel('删除记录',{exact:true}).click();await page.getByRole('button',{name:'确认删除'}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('.note-card')).toHaveCount(0);
+ await page.locator('.records-new-note').click();await page.getByLabel('记录标题').fill(title);await page.getByLabel('记录内容').fill('今天完成星河接口验收。下一步测试手机同步。');await page.getByText('项目与标签',{exact:true}).click();await page.getByLabel('旧项目标签').fill('自动化项目');await page.getByLabel('标签',{exact:true}).fill('验收，工作');await page.getByRole('button',{name:'保存记录',exact:true}).click();await expect(page.getByRole('dialog').getByRole('heading',{name:title,exact:true})).toBeVisible();await page.getByLabel('关闭窗口').click();
+ await page.reload();await page.getByLabel('搜索记录').fill(id);await expect(page.locator('.note-card')).toHaveCount(1);await page.locator('.note-card-body').click();await page.getByRole('button',{name:'编辑',exact:true}).click();await page.getByLabel('记录内容').fill('完成接口验收，并完成手机同步测试。');await page.getByRole('button',{name:'保存记录',exact:true}).click();await expect(page.locator('.note-detail .markdown')).toContainText('完成手机同步测试');await openNoteMore(page);await page.getByLabel('删除记录',{exact:true}).click();await page.getByRole('button',{name:'确认删除'}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('.note-card')).toHaveCount(0);
 });
 test('new draft survives close and reopening',async({page})=>{
- const body='草稿内容 '+unique();await page.locator('.capture-prompt').click();await page.getByLabel('记录内容').fill(body);page.once('dialog',d=>d.accept());await page.getByLabel('关闭窗口').click();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('shiguang-new-draft'))).toContain(body);await page.locator('.capture-prompt').click();await expect(page.getByLabel('记录内容')).toHaveValue(body);await page.getByRole('button',{name:'保存记录',exact:true}).click();await page.getByLabel('关闭窗口').click();
+ const body='草稿内容 '+unique();await page.locator('.records-new-note').click();await page.getByLabel('记录内容').fill(body);page.once('dialog',d=>d.accept());await page.getByLabel('关闭窗口').click();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('shiguang-new-draft'))).toContain(body);await page.locator('.records-new-note').click();await expect(page.getByLabel('记录内容')).toHaveValue(body);await page.getByRole('button',{name:'保存记录',exact:true}).click();await page.getByLabel('关闭窗口').click();
 });
 test('today refreshes into its own todo list and older days stay readable',async({page})=>{
  const suffix=unique(),oldTitle='昨天未完成 '+suffix,todayTitle='今天处理 '+suffix;
  const date=new Date();date.setDate(date.getDate()-1);const yesterday=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
  const created=await page.request.post('/api/v1/todos',{data:{title:oldTitle,day:yesterday}});expect(created.ok()).toBe(true);
- await page.reload();await expect(page.locator('.todo-panel')).toContainText('今日待办');await expect(page.locator('.todo-panel')).not.toContainText(oldTitle);
- await page.getByLabel('添加待办事项').fill(todayTitle);await page.getByLabel('添加待办',{exact:true}).click();await expect(page.locator('.todo-panel')).toContainText(todayTitle);
- await page.getByLabel('查看日期').selectOption(yesterday);await expect(page.locator('.todo-panel')).toContainText(oldTitle);await expect(page.locator('.todo-panel')).not.toContainText(todayTitle);await expect(page.getByLabel('添加待办事项')).toHaveCount(0);
- await page.getByRole('button',{name:'加入今天：'+oldTitle}).click();await page.getByRole('button',{name:'返回今天'}).click();await expect(page.locator('.todo-panel')).toContainText(oldTitle);await expect(page.locator('.todo-panel')).toContainText(todayTitle);
- await page.getByLabel('查看日期').selectOption(yesterday);await expect(page.locator('.todo-panel')).toContainText(oldTitle);await expect(page.getByRole('button',{name:'加入今天：'+oldTitle})).toBeDisabled();
+ await page.reload();await expect(page.locator('.todo-panel')).toContainText('今日待办');await expect(page.locator('.todo-panel')).toContainText(oldTitle);
+ const added=await page.request.post('/api/v1/todos',{data:{title:todayTitle}});expect(added.ok()).toBe(true);await page.reload();await expect(page.locator('.todo-list')).toContainText(todayTitle);
+ await selectTodoDay(page,yesterday);await expect(page.locator('.todo-panel')).toContainText(oldTitle);await expect(page.locator('.todo-panel')).not.toContainText(todayTitle);await expect(page.getByRole('textbox',{name:/待办空位/})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'加入今天：'+oldTitle})).toBeDisabled();await returnToToday(page);await expect(page.locator('.todo-panel')).toContainText(oldTitle);await expect(page.locator('.todo-panel')).toContainText(todayTitle);
+ await selectTodoDay(page,yesterday);await expect(page.locator('.todo-panel')).toContainText(oldTitle);await expect(page.getByRole('button',{name:'加入今天：'+oldTitle})).toBeDisabled();
 });
-test('open todo panel switches to a new list after midnight',async({page})=>{
- const start=new Date();start.setHours(23,59,50,0);await page.clock.install({time:start});await page.reload();
- const title='跨天待办 '+unique();await page.getByLabel('添加待办事项').fill(title);await page.getByLabel('添加待办',{exact:true}).click();await expect(page.locator('.todo-panel')).toContainText(title);
+test('open todo panel leaves completed tasks in history after midnight',async({page},info)=>{
+ const start=new Date(`2038-02-${info.project.name==='desktop'?'02':'03'}T23:59:50+08:00`);await page.clock.install({time:start});await page.reload();
+ const title='跨天已完成 '+unique();await page.getByRole('textbox',{name:'待办空位 1',exact:true}).fill(title);await page.getByRole('textbox',{name:'待办空位 1',exact:true}).press('Enter');await expect(page.locator('.todo-list')).toContainText(title);await page.getByRole('button',{name:'完成：'+title,exact:true}).click();await expect(page.getByRole('button',{name:'重新打开：'+title,exact:true})).toHaveAttribute('aria-pressed','true');
  await page.clock.fastForward('00:00:40');await expect(page.locator('.todo-panel')).not.toContainText(title);
- const day=`${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-${String(start.getDate()).padStart(2,'0')}`;await page.getByLabel('查看日期').selectOption(day);await expect(page.locator('.todo-panel')).toContainText(title);
+ const day=`${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-${String(start.getDate()).padStart(2,'0')}`;await selectTodoDay(page,day);await expect(page.locator('.todo-panel')).toContainText(title);
 });
 test('question with sources, unavailable evidence, and source navigation',async({page})=>{
  await go(page,'assistant');await page.getByLabel('向助手提问').fill('资料导入有哪些风险？');await page.getByLabel('发送问题').click();await expect(page.locator('.answer-card').last()).toBeVisible();await expect(page.locator('.answer-card').last()).toContainText('本地');await expect(page.locator('.source-item').first()).toBeVisible();await page.locator('.source-item').first().click();await expect(page.getByRole('dialog',{name:'记录详情'})).toBeVisible();await page.getByLabel('关闭窗口').click();await page.getByRole('button',{name:'新建话题'}).click();await page.getByLabel('向助手提问').fill('木卫二冰层下的三叠纪珊瑚');await page.getByLabel('发送问题').click();await expect(page.locator('.answer-card').last()).toContainText('没有找到');
@@ -64,7 +80,7 @@ test('all primary pages have no horizontal overflow or runtime errors',async({pa
  expect(errors).toEqual([]);
 });
 test('separate browser sessions see updates and protect conflicting edits',async({page,browser})=>{
- const id=unique();await page.locator('.capture-prompt').click();await page.getByLabel('记录标题').fill('冲突测试 '+id);await page.getByLabel('记录内容').fill('原始内容');await page.getByRole('button',{name:'保存记录',exact:true}).click();await page.getByLabel('关闭窗口').click();
+ const id=unique();await page.locator('.records-new-note').click();await page.getByLabel('记录标题').fill('冲突测试 '+id);await page.getByLabel('记录内容').fill('原始内容');await page.getByRole('button',{name:'保存记录',exact:true}).click();await page.getByLabel('关闭窗口').click();
  const context2=await browser.newContext();const p2=await context2.newPage();await login(p2);await p2.getByLabel('搜索记录').fill(id);await expect(p2.locator('.note-card')).toHaveCount(1);await p2.locator('.note-card-body').click();await p2.getByRole('button',{name:'编辑',exact:true}).click();await p2.getByLabel('记录内容').fill('第二台设备的修改');
  await page.getByLabel('搜索记录').fill(id);await page.locator('.note-card-body').click();await page.getByRole('button',{name:'编辑',exact:true}).click();await page.getByLabel('记录内容').fill('第一台设备已保存');await page.getByRole('button',{name:'保存记录',exact:true}).click();await p2.getByRole('button',{name:'保存记录',exact:true}).click();await expect(p2.locator('.conflict-box')).toBeVisible();await expect(p2.getByLabel('记录内容')).toHaveValue('第二台设备的修改');await expect(p2.locator('.conflict-box')).toContainText('第一台设备已保存');await context2.close();
 });

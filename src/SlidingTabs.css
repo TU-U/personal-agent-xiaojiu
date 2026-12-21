@@ -1,0 +1,15 @@
+.sliding-tabs{position:relative;isolation:isolate}
+.sliding-tabs>button{position:relative;z-index:1}
+.sliding-tab-indicator{
+  position:absolute;left:0;top:0;z-index:0;pointer-events:none;visibility:hidden;
+  width:var(--tab-width,0px);height:var(--tab-height,0px);
+  transform:translate(var(--tab-x,0px),var(--tab-y,0px));
+  border-radius:var(--tab-radius,10px);background:var(--tab-color,var(--accent-hover));
+  box-shadow:var(--tab-outline,none);
+}
+.sliding-tab-indicator[data-ready="true"]{
+  visibility:visible;
+  transition:transform 260ms cubic-bezier(.22,1,.36,1),width 260ms cubic-bezier(.22,1,.36,1),height 200ms ease-out;
+}
+.tasks-workspace-tabs.sliding-tabs>button[aria-selected="true"]{background:transparent}
+@media(prefers-reduced-motion:reduce){.sliding-tab-indicator[data-ready="true"]{transition:none}}

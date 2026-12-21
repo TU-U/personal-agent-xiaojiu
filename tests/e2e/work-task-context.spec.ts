@@ -1,3 +1,4 @@
+import {openAssistantTools} from './assistant-tools';
 import {test,expect} from '@playwright/test';
 import {createServer} from 'node:http';
 test('ordinary task retains chat context, repairs a stale reference and saves a reviewable plan',async({page})=>{
@@ -14,7 +15,7 @@ test('ordinary task retains chat context, repairs a stale reference and saves a 
   const note=await(await page.request.post('/api/v1/notes',{data:{title:'普通任务来源笔记',content:'在本地练习事务回滚，不购买课程。'}})).json();
   const turn=await(await page.request.post('/api/v1/ask',{data:{query:'只做本地练习，预算为零，不代替我执行。',references:[{id:note.id,kind:'note',revision:note.revision}],opId:crypto.randomUUID()}})).json();
   await page.goto('/#assistant');await page.locator('.history-item').filter({hasText:'只做本地练习'}).getByRole('button').first().click();
-  const goal='整理事务回滚的练习提纲';await page.getByLabel('向助手提问').fill(goal);await page.getByRole('button',{name:'从这个话题创建任务',exact:true}).click();
+  const goal='整理事务回滚的练习提纲';await page.getByLabel('向助手提问').fill(goal);await openAssistantTools(page);await page.getByRole('button',{name:'从这个话题创建任务',exact:true}).click();
   const form=page.locator('form').filter({has:page.getByRole('textbox',{name:'想完成什么',exact:true})});
   await expect(form.getByRole('textbox',{name:'想完成什么',exact:true})).toHaveValue(goal);await expect(form).toContainText('已关联搭子话题');
   await form.getByText('引用记录、要事或已导入的文件（1/5）',{exact:true}).click();await expect(form.getByLabel('已选调研材料')).toContainText(note.title);
@@ -31,6 +32,6 @@ test('ordinary task retains chat context, repairs a stale reference and saves a 
   await page.getByText('创建任务',{exact:true}).click();await expect(form.getByRole('textbox',{name:'想完成什么',exact:true})).toHaveValue('');await expect(form.getByRole('button',{name:'移除话题背景'})).toHaveCount(0);expect(await page.evaluate(()=>sessionStorage.getItem('taskDraft'))).toBeNull();
   await page.locator('.phase-card').getByRole('button',{name:goal,exact:true}).click();const dialog=page.getByRole('dialog',{name:goal});
   await dialog.getByText('生成计划时的来源与背景',{exact:true}).click();await dialog.getByText(note.title+' · 版本 '+updated.revision,{exact:true}).click();await expect(dialog).toContainText('新版资料');
-  await dialog.getByText('只做本地练习，预算为零，不代替我执行。',{exact:true}).click();await expect(dialog.getByRole('button',{name:'确认计划并开始',exact:true})).toBeVisible();
+  await dialog.getByText('只做本地练习，预算为零，不代替我执行。',{exact:true}).click();await expect(dialog.getByRole('button',{name:'确认计划，准备开始',exact:true})).toBeVisible();
  }finally{await page.request.patch('/api/v1/settings',{data:{provider:{baseUrl:'',model:'',clearKey:true}}}).catch(()=>{});model.closeAllConnections();await new Promise<void>(resolve=>model.close(()=>resolve()));}
 });

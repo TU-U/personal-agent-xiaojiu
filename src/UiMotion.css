@@ -1,0 +1,37 @@
+/* Feedback stays brief and never changes the layout or blocks input. */
+@media(prefers-reduced-motion:no-preference) {
+  html:not(.desktop-pet-mode) button:not(:disabled,[aria-disabled="true"],.note-card-body,.capture-prompt,.pet-buddy-button,.brand-button,.sliding-tabs>button):active {
+    scale:.96;
+  }
+
+  .task-workspace-pane:not([hidden]),
+  .event-table-detail {
+    animation:ui-soft-reveal 190ms ease-out;
+  }
+
+  .app-shell .modal {
+    animation:ui-dialog-arrive 220ms cubic-bezier(.22,1,.36,1);
+  }
+
+  .sidebar .nav-item.active>svg,
+  .tasks-workspace-tabs>button[aria-selected="true"]>svg {
+    animation:ui-icon-hello 280ms ease-out;
+    transform-origin:center;
+  }
+}
+
+@keyframes ui-soft-reveal {
+  from {opacity:.65}
+  to {opacity:1}
+}
+
+@keyframes ui-dialog-arrive {
+  from {opacity:0;scale:.985}
+  to {opacity:1;scale:1}
+}
+
+@keyframes ui-icon-hello {
+  0% {rotate:-9deg}
+  60% {rotate:4deg}
+  100% {rotate:0deg}
+}

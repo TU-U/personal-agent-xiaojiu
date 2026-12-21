@@ -1,9 +1,9 @@
 import {test,after} from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
 const root=await mkdtemp(path.join(os.tmpdir(),'supervision-evidence-'));Object.assign(process.env,{DATA_DIR:root,SEED_DEMO:'false',WORKER_MODE:'true'});
-const {db,save,get,remove}=await import('../server/store.mjs');const {assessRunEvidence:assess,confirmRunEvidence:confirm,evidenceOptions,resolveEvidenceSources}=await import('../server/pet/supervision/supervision-evidence.mjs');
-const {evidenceHistory:history,evidenceHistoryDetail:detail,saveEvidenceCheck}=await import('../server/pet/supervision/supervision-evidence-history.mjs');
-const {timerAction,checkpointTimer}=await import('../server/pet/supervision/supervision-timer.mjs');
+const {db,save,get,remove}=await import('../server/store.mjs');const {assessRunEvidence:assess,confirmRunEvidence:confirm,evidenceOptions,resolveEvidenceSources}=await import('../server/domain/tasks/execution/supervision-evidence.mjs');
+const {evidenceHistory:history,evidenceHistoryDetail:detail,saveEvidenceCheck}=await import('../server/domain/tasks/execution/supervision-evidence-history.mjs');
+const {timerAction,checkpointTimer}=await import('../server/domain/tasks/execution/supervision-timer.mjs');
 function fixture(minutes=45){const task=save('workTask',{status:'running',supervisionStatus:'active'});return save('workRun',{taskId:task.id,status:'open',evidenceRevision:1,seconds:0,timerAt:null,conditionsSnapshot:{version:1,minimumSeconds:minutes*60,conditions:[{id:'points',required:true,description:'三条心得'},{id:'example',required:true,description:'实践例子'}]}});}
 const text='三条心得：甲、乙、丙。实践例子：做了一个演示。';
 const output=(sourceId='text')=>({results:[{conditionId:'points',status:'satisfied',reason:'有三点',evidence:[{sourceId,quote:'三条心得：甲、乙、丙'}]},{conditionId:'example',status:'satisfied',reason:'有例子',evidence:[{sourceId,quote:'实践例子：做了一个演示'}]}]});
@@ -80,7 +80,7 @@ test('history uses stable older-page cursors and preserves the previous legacy r
  const legacy=fixture(0);save('workRun',{...legacy,evidence:'旧文字',assessment:{id:'old-assessment',status:'missing',reason:'旧结论'}},legacy.revision);
  await assess(legacy.id,body('legacy-next-check'),{generate:async()=>JSON.stringify(output())});const entries=history(legacy.id).items;assert.deepEqual(entries.map(item=>item.state),['accepted','legacy']);
  const old=detail(legacy.id,entries[1].id);assert.equal(old.evidence,'旧文字');assert.deepEqual(old.sources,[]);assert.match(old.notice,/未保存/);
- const {spawnSync}=await import('node:child_process');const child=spawnSync(process.execPath,['--input-type=module','-e',`const {evidenceHistory}=await import('./server/pet/supervision/supervision-evidence-history.mjs');console.log(JSON.stringify(evidenceHistory('${legacy.id}').items.map(item=>item.state)));`],{env:process.env,encoding:'utf8'});assert.equal(child.status,0,child.stderr);assert.deepEqual(JSON.parse(child.stdout.trim()),['accepted','legacy']);
+ const {spawnSync}=await import('node:child_process');const child=spawnSync(process.execPath,['--input-type=module','-e',`const {evidenceHistory}=await import('./server/domain/tasks/execution/supervision-evidence-history.mjs');console.log(JSON.stringify(evidenceHistory('${legacy.id}').items.map(item=>item.state)));`],{env:process.env,encoding:'utf8'});assert.equal(child.status,0,child.stderr);assert.deepEqual(JSON.parse(child.stdout.trim()),['accepted','legacy']);
 });
 test('audio evidence uses transcript throughout selection, assessment and review; edits invalidate confirmation',async()=>{
  const run=fixture(0),note=save('note',{title:'录音验收依据',content:'',transcript:{transcriptRevision:1,segments:[{startMs:0,endMs:8000,speakerId:'speaker_1',text}]}});
@@ -97,7 +97,7 @@ test('audio evidence uses transcript throughout selection, assessment and review
   return JSON.stringify(output(note.id));
  }});
  for(const result of checked.assessment.results)for(const citation of result.evidence)assert.equal(supplied.slice(citation.start,citation.end),citation.quote);
- const {inspectRunEvidence}=await import('../server/pet/supervision/supervision-source-reading.mjs');
+ const {inspectRunEvidence}=await import('../server/domain/tasks/execution/supervision-source-reading.mjs');
  assert.equal(inspectRunEvidence(checked)[0].content,supplied);
  const snapshot=detail(run.id,history(run.id).items[0].id);
  assert.equal(snapshot.sources.find(source=>source.id===note.id).content,supplied);

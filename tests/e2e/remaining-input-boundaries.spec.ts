@@ -1,3 +1,4 @@
+import {openAssistantTools} from './assistant-tools';
 import {test,expect} from '@playwright/test';
 test.beforeEach(async({page})=>{
  test.skip(process.env.SHIGUANG_E2E_SUP_AUDIO!=='1','Uses an isolated stored transcript; no ASR or model calls');
@@ -6,7 +7,7 @@ test.beforeEach(async({page})=>{
 
 test('transcript polling failure and source updates preserve an editable draft',async({page})=>{
  const endpoint='/api/v1/notes/supervision-audio-fixture/transcription';
- await page.getByRole('button',{name:'打开记录：录音学习心得',exact:true}).click();
+ await page.getByRole('button',{name:'查看记录：录音学习心得',exact:true}).click();
  const panel=page.getByLabel('录音转写');
  await panel.getByRole('button',{name:'修订转写与说话人'}).click();
  const input=panel.getByLabel('第 1 段转写',{exact:true});
@@ -35,7 +36,7 @@ test('reference picker expands beyond one hundred and keeps selections across se
   const response=await page.request.post('/api/v1/notes',{data:{title:'分页资料'+String(i).padStart(3,'0'),content:'分页选取验证内容',tags:[]}});
   expect(response.ok()).toBe(true);
  }
- await page.goto('/#assistant');await page.getByRole('button',{name:'引用记录或要事',exact:true}).click();
+ await page.goto('/#assistant');await openAssistantTools(page);await page.getByRole('button',{name:'引用记录或要事',exact:true}).click();
  const picker=page.getByRole('dialog',{name:'引用记录或要事'});
  await picker.getByLabel('搜索可引用资料').fill('分页资料');
  await expect(picker.locator('.reference-picker-item')).toHaveCount(100);
