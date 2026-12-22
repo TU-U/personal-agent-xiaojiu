@@ -221,7 +221,8 @@
 button.calendar-todo-check::before { content: ""; position: absolute; inset: -8px -4px; }
 button.calendar-todo-check:hover { border-color: var(--calendar-green); background: var(--calendar-mint); }
 .calendar-agenda-todo[data-done] .calendar-todo-check { border-color: #7ab29f; background: var(--calendar-mint); }
-.calendar-agenda-todo[data-done] > span:last-of-type { color: var(--calendar-muted); text-decoration: line-through; }
+.calendar-agenda-todo .todo-title-text { white-space: normal; }
+.calendar-agenda-todo[data-done] .todo-title-text { color: var(--calendar-muted); text-decoration: line-through; }
 .calendar-supervision { min-width: 30px; min-height: 30px; margin-left: auto; color: var(--calendar-green); }
 .calendar-empty { margin: 0 0 12px; color: var(--calendar-muted); font-size: 13px; }
 

@@ -7,6 +7,7 @@ import {openPetSource} from './PetReminderTable';
 import {randomId} from './randomId';
 import type {Bootstrap, Note, Todo} from './types';
 import './CalendarPage.css';
+import TodoTitle from './TodoTitle';
 
 type CalendarPageProps = {
   data: Bootstrap;
@@ -156,6 +157,7 @@ const EMPTY_DRAFT: AgendaDraft = {todo: '', reflection: ''};
 function DayAgenda({day, today, entries: {todos, reflections}, onRefresh, onToast, onOpenNote}: AgendaProps) {
   const [drafts, setDrafts] = useState<Record<string, AgendaDraft>>({});
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const [savingTitle, setSavingTitle] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const locks = useRef(new Set<string>());
   const operations = useRef(new Map<string, {content: string; id: string}>());
@@ -224,7 +226,7 @@ function DayAgenda({day, today, entries: {todos, reflections}, onRefresh, onToas
   }
 
   function toggleTodo(todo: Todo) {
-    if (todo.supervisionTaskId || day < calendarDay()) return;
+    if (todo.supervisionTaskId || savingTitle) return;
     void runAction(todo.id, () => contractPatch('patchTodosById', `/todos/${encodeURIComponent(todo.id)}`, {
       day, done: !todo.done, revision: todo.revision,
     }));
@@ -247,11 +249,11 @@ function DayAgenda({day, today, entries: {todos, reflections}, onRefresh, onToas
       {todos.length > 0 ? <ul className="calendar-agenda-todos">
         {todos.map(todo => <li key={todo.id}>
           <div className="calendar-agenda-todo" data-done={todo.done || undefined}>
-            {past || todo.supervisionTaskId
+            {todo.supervisionTaskId
               ? <span className="calendar-todo-check" role="img" aria-label={todo.done ? '已完成' : '未完成'}>{todo.done && <Check size={14} aria-hidden="true"/>}</span>
-              : <button type="button" className="calendar-todo-check" aria-pressed={todo.done} disabled={pending.has(todo.id)}
+              : <button type="button" className="calendar-todo-check" aria-pressed={todo.done} disabled={savingTitle || pending.has(todo.id)}
                   aria-label={todo.done ? `重新打开：${todo.title}` : `完成：${todo.title}`} onClick={() => toggleTodo(todo)}>{todo.done && <Check size={14} aria-hidden="true"/>}</button>}
-            <span>{todo.title}</span>
+            <TodoTitle todo={todo} disabled={savingTitle || pending.has(todo.id)} onBusy={setSavingTitle} onRefresh={onRefresh} onToast={onToast}/>
             {todo.supervisionTaskId && <button className="calendar-control calendar-supervision" type="button" aria-label={`查看监督记录：${todo.title}`} onClick={() => openPetSource({
               sourceKind: 'workRun', sourceId: todo.supervisionRunId || '',
               actionTarget: {page: 'workTasks', id: todo.supervisionTaskId!, runId: todo.supervisionRunId},

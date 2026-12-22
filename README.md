@@ -2,9 +2,9 @@
 
 拾光是一个本地优先的个人工作台。把灵感、文档和语音放在一起，从中挑出值得验证的想法，安排到日历里。花了多少钱、做完了什么、下一步怎么走，都能回头查。
 
-[观看操作演示](./artifacts/shiguang-demo.mp4) · [启动与使用](./docs/22-operation-guide.md) · [接口协议](./docs/26-contract-governance-implementation.md)
+![拾光操作演示：查看月历、添加和勾选待办、写复盘、记录灵感、查看收支](./artifacts/shiguang-demo.gif)
 
-![拾光月历与当日安排，使用虚构演示数据](./artifacts/shiguang-calendar.png)
+[查看高清日历截图](./artifacts/shiguang-calendar.png) · [启动与使用](./docs/22-operation-guide.md) · [接口协议](./docs/26-contract-governance-implementation.md)
 
 ## 从一条观察开始
 
@@ -14,6 +14,8 @@
 2. 手动填写或让 AI 起草目标用户、痛点与证据、最小可用版本、验证办法和下一步。保存后可以沿来源找到原始记录。
 3. 想继续讨论时，先预览导出内容，再复制给 GPT 或下载 Markdown。已有对话在「搭子」里。
 4. 在「日历」选一天，写下“约两位店主试用预约表”。完成后打勾，把反馈写进每日复盘。复盘也会出现在记录中。
+
+点待办文字就能修改，按回车或点 ✓ 保存，按 Esc 或点 × 取消。选中过去的日期，也能修正当天的文字和完成状态。未完成的待办仍按原规则顺延。
 
 ## 随手记账
 

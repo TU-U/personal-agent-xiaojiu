@@ -10,5 +10,12 @@
 .todo-title-editor input { flex: 1; min-width: 0; min-height: 34px; padding: 4px 6px; font-size: 12px; }
 .todo-title-input-row > button { flex: none; display: grid; place-items: center; width: 28px; height: 34px; padding: 0; border-radius: 4px; }
 .todo-title-input-row > button:hover { background: var(--accent-soft); }
+.todo-title-input-row > button:first-of-type { color: var(--accent-hover); background: var(--accent-soft); }
+.todo-list li:has(> .todo-title-editor) > :is(.todo-delete,.todo-carry,.todo-check),
+.calendar-agenda-todo:has(> .todo-title-editor) > :is(.calendar-todo-check,.calendar-supervision) { display: none; }
+@media (max-width: 700px) {
+  html[data-theme] .todo-title-editor .todo-title-input-row input { font-size: 16px; min-height: 40px; }
+  .todo-title-input-row > button { width: 40px; height: 40px; }
+}
 .todo-title-error { margin: 4px 0; color: #a43f32; font-size: 12px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .todo-title-input-row .spin { animation: none; } }

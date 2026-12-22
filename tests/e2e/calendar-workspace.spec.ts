@@ -23,7 +23,17 @@ test('calendar keeps dated todos and reflections attached to their own day', asy
   await month.locator(`[data-day="${historical}"]`).click();
   await expect(page.getByText(historyTitle)).toBeVisible();
   await expect(page.getByRole('textbox', {name: '新待办'})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: `重新打开：${historyTitle}`})).toHaveCount(0);
+  await page.getByRole('button', {name: `编辑待办：${historyTitle}`}).click();
+  const editor = page.getByRole('textbox', {name: '编辑待办内容'});
+  const corrected = historyTitle + '（已修正）';
+  await editor.fill(corrected);
+  await page.getByRole('button', {name: '保存待办修改'}).click();
+  await page.getByRole('button', {name: `重新打开：${corrected}`}).click();
+  await page.getByRole('button', {name: `完成：${corrected}`}).click();
+  await expect(page.getByRole('button', {name: `重新打开：${corrected}`})).toBeVisible();
+  await page.reload();
+  await month.locator(`[data-day="${historical}"]`).click();
+  await expect(page.getByRole('button', {name: `重新打开：${corrected}`})).toBeVisible();
   await page.getByRole('textbox', {name: '复盘内容'}).fill(reflection);
   await page.getByRole('button', {name: '保存复盘'}).click();
   await expect(month.locator(`[data-day="${historical}"]`)).toHaveAccessibleName(/1 条复盘/);

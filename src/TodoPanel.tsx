@@ -41,7 +41,7 @@ export default function TodoPanel({ todos, onRefresh, onToast }: { todos: Todo[]
   const alreadyCarried=(todo:Todo)=>todos.some(item=>todoDay(item)===today&&(item.carriedRootId||item.carriedFromId)===(todo.carriedRootId||todo.carriedFromId||todo.id));
 
   async function toggle(todo: Todo) {
-    if (busy || !viewingToday) return;
+    if (busy || todo.supervisionTaskId) return;
     setBusy(true); setError('');
     try {
       await contractPatch('patchTodosById','/todos/' + todo.id,{ done: !todo.done, day: selectedDay, revision: todo.revision });
@@ -74,7 +74,7 @@ export default function TodoPanel({ todos, onRefresh, onToast }: { todos: Todo[]
 
   function renderTodo(todo: Todo) {
     return <li className={todo.done ? 'done' : ''} key={todo.id} id={'todo-'+todo.id} tabIndex={-1}>
-      {viewingToday ? <button className="todo-check" type="button" aria-label={todo.done ? `重新打开：${todo.title}` : `完成：${todo.title}`} aria-pressed={todo.done} disabled={busy||!!todo.supervisionTaskId} onClick={() => void toggle(todo)}>{todo.done && <Check size={13}/>}</button> : <span className="todo-history-state" aria-label={todo.done ? '已完成' : '未完成'}>{todo.done ? <Check size={13}/> : '—'}</span>}
+      <button className="todo-check" type="button" aria-label={todo.done ? `重新打开：${todo.title}` : `完成：${todo.title}`} aria-pressed={todo.done} disabled={busy||!!todo.supervisionTaskId} onClick={() => void toggle(todo)}>{todo.done && <Check size={13}/>}</button>
       <TodoTitle todo={todo} disabled={busy} onBusy={setBusy} onRefresh={onRefresh} onToast={onToast}/>
       {todo.supervisionTaskId?<button className="todo-carry" onClick={()=>openPetSource({sourceKind:'workRun',sourceId:todo.supervisionRunId||'',actionTarget:{page:'workTasks',id:todo.supervisionTaskId!,runId:todo.supervisionRunId}})}>查看监督记录</button>:viewingToday ? <button className="todo-delete" type="button" aria-label={`删除：${todo.title}`} disabled={busy} onClick={() => void remove(todo)}><Trash2 size={14}/></button> : !todo.done && <button className="todo-carry" type="button" aria-label={`加入今天：${todo.title}`} disabled={busy || alreadyCarried(todo)} onClick={() => void carry(todo)}><CopyPlus size={14}/><span>{alreadyCarried(todo) ? '已加入今天' : '加入今天'}</span></button>}
       {!todo.done&&!todo.supervisionTaskId&&<button className="todo-carry" disabled={busy||!!upgrading} onClick={()=>setUpgrading(todo.id)}>升级监督</button>}

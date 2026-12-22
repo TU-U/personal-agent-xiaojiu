@@ -32,6 +32,9 @@ html[data-theme] .app-shell .mobile-bottom-nav button.active { background: var(-
   .app-shell .workspace-menu-button { box-shadow: none; border: 1px solid #c5d5da; }
   .app-shell .mobile-bottom-nav button { flex: 1; min-width: 0; max-width: 94px; font-size: 11px; }
   .app-shell .hide-pet-on-mobile { display: none; }
+  .app-shell:has(.library-page .todo-panel) .app-pet-overlay { display: none; }
+  .app-shell .library-page .todo-panel { margin-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .todo-panel :is(button, input) { scroll-margin-bottom: 90px; }
 }
 
 @media (max-height: 610px) {
